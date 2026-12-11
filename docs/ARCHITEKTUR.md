@@ -345,7 +345,7 @@ Das aktive Schul-Profil wird auf Sensor-, JSON- und Kalenderdaten angewandt.
 
 ## Schulkalender
 
-Der Schulkalender bevorzugt CSV und verwendet iCal als Fallback. Daten werden auf das relevante hessische Schuljahr begrenzt. CSV-Einträge ohne Uhrzeit oder von 00:00 bis 23:59 gelten als ganztägig; ihr inklusives Enddatum wird für native Kalender in ein exklusives umgerechnet. Optional können Kalenderarten gefiltert werden. Lokale eigene Kalendertermine werden separat gespeichert.
+Der Schulkalender bevorzugt CSV und verwendet iCal als Fallback. Daten werden auf das relevante hessische Schuljahr begrenzt. CSV-Einträge ohne Uhrzeit oder von 00:00 bis 23:59 gelten als ganztägig; ihr inklusives Enddatum wird für native Kalender in ein exklusives umgerechnet. Optional können Kalenderarten gefiltert werden; Einträge mit vorangestelltem `-` schließen eine Art aus, eine reine Ausschlussliste behält alle übrigen Arten einschließlich Terminen ohne Art. Lokale eigene Kalendertermine werden separat gespeichert.
 
 Profil-Hooks können einzelne Kalenderdatensätze sowie strukturierte Sensor-/JSON-Payloads aufbereiten.
 
@@ -383,6 +383,7 @@ Die Tests decken unter anderem ab:
 - Vertretungsquellen-Priorität,
 - internen SPH-Vertretungsadapter,
 - Vertretungsplan-Normalisierung und JSON-Payload,
+- Ausschluss von Kalenderarten,
 - Kursnormalisierung,
 - Zusammenführung von Co-Teaching,
 - serverseitige Vertretungsanwendung,

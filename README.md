@@ -53,7 +53,7 @@ Weitere Einstellungen können später über die Integrationsoptionen geändert w
 | **Stundenplan-Ausgabe** | Wahl zwischen dem persönlichen Stundenplan und einer erweiterten Ausgabe, die zusätzlich den vollständigen vom SPH gelieferten Stundenplan enthält. |
 | **Gemeinsamen SPH-Kalender verwenden** | Fasst Stundenplan, Schulkalender und Lerngruppen in einer gemeinsamen Kalenderansicht zusammen. Alternativ können die Kalender getrennt verwendet werden. |
 | **Schulamtsbezirk für bewegliche Ferientage** | Lädt die für den ausgewählten hessischen Schulamtsbezirk veröffentlichten beweglichen Ferientage und berücksichtigt sie bei schulfreien Tagen. |
-| **Kalenderarten** | Filtert die Arten des SPH-Schulkalenders. Bleibt das Feld leer, werden alle Kalenderarten übernommen. |
+| **Kalenderarten** | Filtert die Arten des SPH-Schulkalenders. Bleibt das Feld leer, werden alle Kalenderarten übernommen. Mit vorangestelltem `-` wird eine Art ausgeschlossen, z. B. `-Schulwochen`. |
 | **Aktive Module** | Legt fest, welche Bereiche der Integration verwendet werden sollen. |
 
 Änderungen an den Optionen werden gespeichert und die Integration anschließend automatisch neu geladen.
