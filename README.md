@@ -126,6 +126,7 @@ Die bestehende Sensorstruktur bleibt dabei grundsätzlich erhalten. Profilierte 
 Derzeit vorhanden:
 
 - [`kfg` – Kaiserin-Friedrich-Gymnasium Bad Homburg](docs/schools/kfg/README.md)
+- [`viko` – Viktoriaschule Darmstadt](docs/schools/viko/README.md)
 
 Benutzerdokumentation: [Schul-Profile](docs/SCHOOL_PROFILES.md)
 

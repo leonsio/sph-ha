@@ -9,6 +9,7 @@ Die allgemeine Benutzer-Dokumentation befindet sich unter [`../SCHOOL_PROFILES.m
 | Profil | Schule | Dokumentation |
 |---|---|---|
 | `kfg` | Kaiserin-Friedrich-Gymnasium Bad Homburg | [KFG](kfg/README.md) |
+| `viko` | Viktoriaschule Darmstadt | [Viko](viko/README.md) |
 
 ## Struktur
 

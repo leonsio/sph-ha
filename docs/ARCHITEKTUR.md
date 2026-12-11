@@ -34,7 +34,12 @@ custom_components/sph/
 ├── school_profiles/
 │   ├── __init__.py
 │   ├── base.py
-│   └── kfg/
+│   ├── kfg/
+│   │   ├── __init__.py
+│   │   ├── profile.py
+│   │   └── frontend/
+│   │       └── lovelace.js
+│   └── viko/
 │       ├── __init__.py
 │       ├── profile.py
 │       └── frontend/
