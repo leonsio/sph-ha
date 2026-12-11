@@ -7,7 +7,9 @@ from urllib.parse import parse_qs, urlparse
 from bs4 import BeautifulSoup
 
 from ...api.client import SphAuthClient
+from ...api.courses import derive_own_plan
 from ...const import SPH_BASE
+from ..meinunterricht.client import SphMeinUnterrichtClient
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -92,10 +94,14 @@ class SphTimetableClient:
                         "aber stundenplan.php enthält weder #all noch #own."
                     )
                 badge = soup.select_one("#aktuelleWoche")
+                all_days = self._parse(all_table) if all_table else []
+                own_days = self._parse(own_table) if own_table else []
+                if not any(own_days) and any(all_days):
+                    own_days = self._derive_own(all_days)
                 return {
                     "week_badge": badge.get_text(" ", strip=True) if badge else None,
-                    "all": merge_co_teaching(self._parse(all_table) if all_table else []),
-                    "own": merge_co_teaching(self._parse(own_table) if own_table else []),
+                    "all": merge_co_teaching(all_days),
+                    "own": merge_co_teaching(own_days),
                     "klasse": self._extract_student_class(soup, response.url),
                 }
             except Exception as err:
@@ -107,6 +113,34 @@ class SphTimetableClient:
                     )
                     continue
                 raise
+
+    def _derive_own(self, all_days: list) -> list:
+        """Build the personal plan from the courses listed in Mein Unterricht.
+
+        Used when the school publishes only the complete class plan. Any
+        failure leaves the personal plan empty, i.e. the complete plan is used
+        as before.
+        """
+        try:
+            courses = SphMeinUnterrichtClient(self.auth).get_courses()
+        except Exception as err:  # pragma: no cover - network/layout failures
+            _LOGGER.warning(
+                "SPH: Kursliste aus Mein Unterricht nicht verfügbar (%s); "
+                "persönlicher Stundenplan kann nicht abgeleitet werden",
+                err,
+            )
+            return []
+        own = derive_own_plan(all_days, courses)
+        if own:
+            kept = sum(len(day) for day in own)
+            total = sum(len(day) for day in all_days)
+            _LOGGER.debug(
+                "SPH: persönlicher Stundenplan aus %s Kursen abgeleitet (%s von %s Stunden)",
+                len(courses),
+                kept,
+                total,
+            )
+        return own
 
     @staticmethod
     def _extract_student_class(soup: BeautifulSoup, page_url: str = "") -> str:

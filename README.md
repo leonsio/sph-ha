@@ -64,6 +64,8 @@ Der persönliche Stundenplan berücksichtigt die vom Schulportal gemeldete A-/B-
 
 Vertretungen aus dem SPH-Vertretungsplan können in datumsbezogenen Stundenplan-Darstellungen und Kalendern berücksichtigt werden. Dazu gehören unter anderem Entfälle, Vertretungslehrkräfte, Raumänderungen und Fachwechsel.
 
+Manche Schulen veröffentlichen im SPH nur den Gesamtplan der Klasse und lassen den persönlichen Plan leer. Der Gesamtplan enthält dann alle parallelen Angebote (zweite Fremdsprachen, Religion/Ethik, AGs, Förderkurse). In diesem Fall leitet SPH-HA den persönlichen Plan aus den Kursen in **Mein Unterricht** ab: Eine Stunde wird übernommen, wenn das Kind einen Kurs mit derselben Lehrkraft und demselben Fach belegt. Lässt sich keine Kursliste lesen oder zuordnen, bleibt es beim Gesamtplan.
+
 Die Auswahl der Stundenplanquelle bleibt unabhängig vom Schul-Profil. Ein Profil verarbeitet die veröffentlichte Konfiguration, wählt aber keine alternative Stundenplanquelle.
 
 ## Schulkalender

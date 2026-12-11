@@ -45,7 +45,7 @@ Strukturierter persönlicher Stundenplan.
 | `school_profile` | aktives Schul-Profil, z. B. `none` oder `kfg` |
 | `wochenkennung` | aktuelle A-/B-Wochenkennung |
 | `wochenbeginn` | Referenzdatum der vom SPH gelieferten Woche |
-| `eigener_grundplan` | persönlicher Grundstundenplan ohne Maskierung aktueller freier Tage; wird nicht als Profilquelle verwendet und nicht durch das Schul-Profil transformiert |
+| `eigener_grundplan` | persönlicher Grundstundenplan ohne Maskierung aktueller freier Tage; liefert das SPH keinen persönlichen Plan, aus den Kursen in Mein Unterricht abgeleitet; wird nicht als Profilquelle verwendet und nicht durch das Schul-Profil transformiert |
 | `eigener_plan` | persönlicher Stundenplan unter Berücksichtigung erkannter freier Tage; Profilanpassungen werden hier angewandt |
 | `tage` | vollständiger SPH-Stundenplan, wenn in den Optionen die vollständige Stundenplan-Ausgabe aktiviert ist; dann ebenfalls profiliert, sonst leere Tageslisten |
 | `freie_tage` | erkannte schulfreie Datumswerte |

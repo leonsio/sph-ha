@@ -88,3 +88,72 @@ def subject_from_course(course: str, ignore=()) -> str:
 
     return subject_name(" ".join(kept))
 
+
+# Subject families used to match timetable codes (``Deu``, ``L2``, ``PhysÜ``,
+# ``CHR6``) against course names (``Deutsch 07x``, ``L 06/1``). Tokens are
+# compared lower-case after stripping trailing digits and a trailing "ü".
+SUBJECT_FAMILIES: dict[str, tuple[str, ...]] = {
+    "deutsch": ("d", "deu", "deutsch"),
+    "englisch": ("e", "en", "engl", "englisch"),
+    "franzoesisch": ("f", "fr", "frz", "franz", "französisch"),
+    "latein": ("l", "la", "lat", "latein"),
+    "spanisch": ("s", "spa", "span", "spanisch"),
+    "mathematik": ("m", "ma", "math", "mathe", "mathematik"),
+    "physik": ("ph", "phy", "phys", "physik"),
+    "chemie": ("ch", "chem", "chemie"),
+    "biologie": ("bi", "bio", "biologie"),
+    "informatik": ("inf", "info", "informatik"),
+    "geschichte": ("g", "ge", "gesch", "geschichte"),
+    "geographie": ("ek", "erdk", "erdkunde", "geo", "geographie"),
+    "powi": ("pw", "pow", "powi", "politik"),
+    "ethik": ("eth", "ethik"),
+    "religion": ("rel", "reli", "evreli", "kreli", "gkreli", "rev", "rka", "religion"),
+    "musik": (
+        "mu", "mus", "musik", "chr", "chor", "orch", "orchester", "streichorch",
+        "s-oc", "b-oc",
+    ),
+    "kunst": ("ku", "kunst"),
+    "sport": ("sp", "sport"),
+    "klassenlehrer": ("kl", "kls", "klassenlehrer", "klassenleiter", "tutorenstunde"),
+    "lrs": ("lrs",),
+    "daz": ("daz",),
+    "lernzeit": ("lrnz", "lernzeit"),
+}
+
+_TOKEN_TO_FAMILY = {
+    token: family for family, tokens in SUBJECT_FAMILIES.items() for token in tokens
+}
+_FAMILY_SPLIT = re.compile(r"[\s,;]+")
+_FAMILY_TRAILING = re.compile(r"[\d.\-/]+$|ü$")
+
+
+def _family_token(token: str) -> str:
+    value = token.strip().strip("()[]-_:").casefold()
+    previous = None
+    while value and value != previous:
+        previous = value
+        value = _FAMILY_TRAILING.sub("", value)
+    return value
+
+
+def subject_family(text, ignore=()) -> str | None:
+    """Return the subject family of a timetable code or course name.
+
+    The first token that maps to a known family wins. Teacher abbreviations
+    contained in course names (``ABCD Englisch 06b``) can be passed via
+    ``ignore``.
+    """
+    if not text:
+        return None
+    ignored = {str(item).casefold() for item in ignore}
+    raw = str(text).strip()
+    whole = _family_token(raw.replace(" ", ""))
+    if whole in _TOKEN_TO_FAMILY:
+        return _TOKEN_TO_FAMILY[whole]
+    for token in _FAMILY_SPLIT.split(raw):
+        if not token or token.casefold() in ignored:
+            continue
+        family = _TOKEN_TO_FAMILY.get(_family_token(token))
+        if family:
+            return family
+    return None

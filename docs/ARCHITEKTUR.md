@@ -29,6 +29,7 @@ custom_components/sph/
 ├── api/
 │   ├── auth_client.py
 │   ├── client.py
+│   ├── courses.py
 │   └── subjects.py
 ├── school_profiles/
 │   ├── __init__.py
@@ -104,7 +105,9 @@ Die gemeinsame Client-Schicht verwaltet Login, Session und erneute Anmeldung bei
 
 ### Fachnormalisierung
 
-`api/subjects.py` enthält schulübergreifende Fach-/Kursnormalisierung. Bekannte Kürzel und Schreibvarianten werden zentral aufgelöst. Lehrerkürzel, Gruppen- und Schuljahresangaben in Kursnamen (`F 08b ABCD`, `L 06/1`, `26/27`) werden dabei entfernt.
+`api/subjects.py` enthält schulübergreifende Fach-/Kursnormalisierung. Bekannte Kürzel und Schreibvarianten werden zentral aufgelöst. Lehrerkürzel, Gruppen- und Schuljahresangaben in Kursnamen (`F 08b ABCD`, `L 06/1`, `26/27`) werden dabei entfernt. `subject_family()` ordnet Stundenplankürzel und Kursnamen einer gemeinsamen Fachfamilie zu (`Deu` ↔ `Deutsch 07x`).
+
+`api/courses.py` leitet aus dem Gesamtplan und der Kursliste aus Mein Unterricht einen persönlichen Stundenplan ab.
 
 Schulspezifische Ausnahmen gehören dagegen in das jeweilige Schul-Profil.
 
@@ -224,6 +227,10 @@ Wichtige Attribute:
 
 Der JSON-Sensor enthält denselben logischen Payload im Attribut `json`.
 
+### Persönlicher Plan ohne SPH-Vorlage
+
+Manche Schulen veröffentlichen nur den Gesamtplan (`#all`) und lassen den persönlichen Plan (`#own`) leer. Dann liest der Stundenplan-Client über den Mein-Unterricht-Client die Kursliste des Kindes und übernimmt aus dem Gesamtplan nur Stunden, für die ein Kurs mit derselben Lehrkraft und derselben Fachfamilie existiert. Das kostet einen zusätzlichen Abruf von `meinunterricht.php` je Aktualisierung, auch wenn das Modul Mein Unterricht deaktiviert ist. Lässt sich keine Kursliste lesen oder zuordnen, bleibt `own` leer und es gilt wie bisher der Gesamtplan.
+
 ### Co-Teaching
 
 Das SPH listet eine Stunde mit zwei Lehrkräften als zwei Einträge. Einträge mit gleichem Slot, Fach und Wochenbadge, die nicht in verschiedenen Räumen stattfinden, werden zu einer Stunde mit `teacher: "ABCD, EFGH"` zusammengeführt. Parallele Gruppen desselben Fachs in verschiedenen Räumen bleiben getrennt. Profile lösen mehrere Kürzel über `resolve_teachers()` einzeln auf. Dadurch erzeugt der Stundenplan-Kalender je Stunde genau einen Termin mit eindeutiger UID.
@@ -325,6 +332,8 @@ Quelle: `meinunterricht.php`.
 
 Kursnamen werden auf gemeinsame Fachnamen normalisiert. Klassenbestandteile und die Kürzel der Kurslehrkräfte werden entfernt, bekannte Kürzel ausgeschrieben und der ursprüngliche Kurswert bleibt erhalten. Als Lehrkraft gilt die erste Lehrkraft des Kurses, die kein technisches Konto (Schulnummer, `VERW`) ist; `kurs_lehrer` enthält alle Kürzel.
 
+`get_courses()` liefert die Kursliste des Kindes mit Lehrkräften für die Ableitung des persönlichen Stundenplans.
+
 Der Erledigt-Status richtet sich nach der Sichtbarkeit der Markierungen `done`/`undone`; das Label „erledigt“ ist im Markup auch bei offenen Aufgaben vorhanden.
 
 Normaler Sensor und JSON-Sensor liefern zusätzlich:
@@ -387,4 +396,5 @@ Die Tests decken unter anderem ab:
 - Kursnormalisierung,
 - Zusammenführung von Co-Teaching,
 - serverseitige Vertretungsanwendung,
+- Ableitung des persönlichen Plans aus Kursen,
 - Lovelace-Ressourcenregistrierung.

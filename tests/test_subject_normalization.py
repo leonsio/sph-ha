@@ -65,6 +65,16 @@ class CourseTeacherAndGroupTokenTest(unittest.TestCase):
         self.assertEqual(subject_from_course("MU 06/1 (061Chor01-GYM)"), "Musik")
         self.assertEqual(subject_from_course("Ethik 6 (06a, 06b)"), "Ethik")
 
+    def test_subject_families(self):
+        family = MODULE.subject_family
+        self.assertEqual(family("Deu"), "deutsch")
+        self.assertEqual(family("PhysÜ"), "physik")
+        self.assertEqual(family("L2"), "latein")
+        self.assertEqual(family("CHR6"), "musik")
+        self.assertEqual(family("Kl 7-10"), "klassenlehrer")
+        self.assertEqual(family("ABCD 6b KLS Sj 26/27", ignore={"ABCD"}), "klassenlehrer")
+        self.assertIsNone(family("AG PC"))
+
 
 if __name__ == "__main__":
     unittest.main()
