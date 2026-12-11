@@ -54,6 +54,56 @@ def school_year_bounds(school_year_start: int) -> tuple[datetime, datetime]:
     )
 
 
+# School-calendar categories whose entries mark days without lessons.
+FREE_DAY_EVENT_TYPES = frozenset({"ferien und freie tage"})
+
+
+def _calendar_day(value) -> date | None:
+    """Return the date of an SPH calendar start/end value."""
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00")).date()
+    except ValueError:
+        try:
+            return date.fromisoformat(text[:10])
+        except ValueError:
+            return None
+
+
+def free_day_dates(events, window_start: date, window_end: date) -> list[str]:
+    """Return ISO dates covered by holiday entries of the school calendar.
+
+    Only entries of the categories in FREE_DAY_EVENT_TYPES count, so a
+    timed event of another kind never suppresses lessons. CSV all-day entries
+    end on their last day (23:59); iCal all-day entries end on the following
+    day at midnight, which is excluded.
+    """
+    result: set[str] = set()
+    for event in events or []:
+        if str(event.get("art") or "").strip().casefold() not in FREE_DAY_EVENT_TYPES:
+            continue
+        start_day = _calendar_day(event.get("start"))
+        if start_day is None:
+            continue
+        end_day = _calendar_day(event.get("end")) or start_day
+        end_text = str(event.get("end") or "")
+        ends_at_midnight = end_text[10:16] in ("", "T00:00", " 00:00") and len(end_text) >= 10
+        if end_day > start_day and ends_at_midnight:
+            end_day -= timedelta(days=1)
+        target = max(start_day, window_start)
+        last = min(end_day, window_end)
+        while target <= last:
+            result.add(target.isoformat())
+            target += timedelta(days=1)
+    return sorted(result)
+
+
 def normalize_calendar_event_types(event_types=None) -> list[str]:
     """Normalize configured calendar categories while preserving display names.
 
@@ -103,6 +153,7 @@ class SphCalendarCoordinator(DataUpdateCoordinator):
         self.manual_store = SphCalendarManualStore(hass, entry.entry_id)
         self._manual_items: list[dict] = []
         self._sph_items: list[dict] = []
+        self.free_day_events: list[dict] = []
         super().__init__(
             hass,
             logger=_LOGGER,
@@ -190,6 +241,13 @@ class SphCalendarCoordinator(DataUpdateCoordinator):
             events = await self.hass.async_add_executor_job(
                 self.client.get_calendar, start, end, school_year_start
             )
+            # Holidays are kept apart from the type filter: they suppress
+            # timetable lessons even when the calendar view hides them.
+            self.free_day_events = [
+                dict(item)
+                for item in events or []
+                if str(item.get("art") or "").strip().casefold() in FREE_DAY_EVENT_TYPES
+            ]
             filtered = relevant_calendar_events(events, self.event_types)
             self._sph_items = [
                 {**dict(item), "quelle": "sph"}

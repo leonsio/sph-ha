@@ -310,6 +310,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await _migrate_sensor_entity_ids(hass, entry)
 
     timetable.async_start_free_day_tracking()
+    timetable.attach_school_calendar(calendar)
     meinunterricht.async_start_manual_cleanup()
     return True
 

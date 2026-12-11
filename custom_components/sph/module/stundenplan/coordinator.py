@@ -41,6 +41,7 @@ class SphTimetableCoordinator(DataUpdateCoordinator):
         self.enabled = bool(entry.data.get(CONF_MODULE_STUNDENPLAN, DEFAULT_MODULE_ENABLED))
         self._last_successful_data = None
         self._free_day_unsubs: list = []
+        self._school_calendar = None
         super().__init__(
             hass,
             logger=_LOGGER,
@@ -50,6 +51,33 @@ class SphTimetableCoordinator(DataUpdateCoordinator):
                 if self.enabled
                 else None
             ),
+        )
+
+    def attach_school_calendar(self, calendar) -> None:
+        """Use holiday entries of the SPH school calendar as free days.
+
+        The calendar coordinator refreshes after the timetable, so its
+        updates trigger a free-day refresh of the timetable.
+        """
+        self._school_calendar = calendar
+        self._free_day_unsubs.append(
+            calendar.async_add_listener(
+                lambda: self.hass.async_create_task(self.async_refresh_free_days())
+            )
+        )
+
+    def _school_calendar_free_days(self) -> list[str]:
+        """Return free days taken from the SPH school calendar."""
+        from ..kalender.coordinator import free_day_dates
+
+        calendar = self._school_calendar
+        if calendar is None or not getattr(calendar, "enabled", False):
+            return []
+        start, end = self._free_day_window()
+        return free_day_dates(
+            getattr(calendar, "free_day_events", []),
+            start.date(),
+            end.date(),
         )
 
     @property
@@ -124,6 +152,14 @@ class SphTimetableCoordinator(DataUpdateCoordinator):
         return result
 
     async def _async_free_days(self) -> tuple[list[str], list[str]]:
+        """Return free days from Home Assistant calendars and the SPH school calendar."""
+        free_days, calendars = await self._async_free_days_from_calendars()
+        school_days = self._school_calendar_free_days()
+        if school_days:
+            free_days = sorted(set(free_days) | set(school_days))
+        return free_days, calendars
+
+    async def _async_free_days_from_calendars(self) -> tuple[list[str], list[str]]:
         """Read all configured free-day calendars and return dates plus used entities."""
         configured = self._configured_free_day_calendars()
         available = [entity_id for entity_id in configured if self.hass.states.get(entity_id) is not None]

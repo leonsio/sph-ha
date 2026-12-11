@@ -60,7 +60,7 @@ Weitere Einstellungen können später über die Integrationsoptionen geändert w
 
 ## Stundenplan
 
-Der persönliche Stundenplan berücksichtigt die vom Schulportal gemeldete A-/B-Woche und kann schulfreie Tage aus Home Assistant sowie die konfigurierten beweglichen Ferientage berücksichtigen.
+Der persönliche Stundenplan berücksichtigt die vom Schulportal gemeldete A-/B-Woche und kann schulfreie Tage aus Home Assistant, die konfigurierten beweglichen Ferientage sowie die Ferien und freien Tage aus dem SPH-Schulkalender berücksichtigen.
 
 Vertretungen aus dem SPH-Vertretungsplan können in datumsbezogenen Stundenplan-Darstellungen und Kalendern berücksichtigt werden. Dazu gehören unter anderem Entfälle, Vertretungslehrkräfte, Raumänderungen und Fachwechsel.
 
