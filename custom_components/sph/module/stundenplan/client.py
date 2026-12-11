@@ -7,9 +7,52 @@ from urllib.parse import parse_qs, urlparse
 from bs4 import BeautifulSoup
 
 from ...api.client import SphAuthClient
+from ...api.courses import derive_own_plan
 from ...const import SPH_BASE
+from ..meinunterricht.client import SphMeinUnterrichtClient
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def merge_co_teaching(days: list) -> list:
+    """Merge lessons that SPH lists once per teacher of a co-taught class.
+
+    Two entries are one lesson when they share slot, subject and week badge
+    and do not take place in different rooms. Parallel groups of the same
+    subject in different rooms (e.g. two second-language groups) stay apart.
+    The teachers are joined as ``ABCD, EFGH``.
+    """
+    merged_days = []
+    for day in days or []:
+        merged: list[dict] = []
+        for lesson in day:
+            target = next(
+                (
+                    item
+                    for item in merged
+                    if all(
+                        item.get(key) == lesson.get(key)
+                        for key in ("index", "duration", "start", "end", "subject", "badge")
+                    )
+                    and (
+                        not item.get("room")
+                        or not lesson.get("room")
+                        or item.get("room") == lesson.get("room")
+                    )
+                ),
+                None,
+            )
+            if target is None:
+                merged.append(dict(lesson))
+                continue
+            teachers = [t.strip() for t in str(target.get("teacher") or "").split(",") if t.strip()]
+            teacher = str(lesson.get("teacher") or "").strip()
+            if teacher and teacher not in teachers:
+                teachers.append(teacher)
+            target["teacher"] = ", ".join(teachers)
+            target["room"] = target.get("room") or lesson.get("room") or ""
+        merged_days.append(merged)
+    return merged_days
 
 
 class SphTimetableClient:
@@ -51,10 +94,14 @@ class SphTimetableClient:
                         "aber stundenplan.php enthält weder #all noch #own."
                     )
                 badge = soup.select_one("#aktuelleWoche")
+                all_days = self._parse(all_table) if all_table else []
+                own_days = self._parse(own_table) if own_table else []
+                if not any(own_days) and any(all_days):
+                    own_days = self._derive_own(all_days)
                 return {
                     "week_badge": badge.get_text(" ", strip=True) if badge else None,
-                    "all": self._parse(all_table) if all_table else [],
-                    "own": self._parse(own_table) if own_table else [],
+                    "all": merge_co_teaching(all_days),
+                    "own": merge_co_teaching(own_days),
                     "klasse": self._extract_student_class(soup, response.url),
                 }
             except Exception as err:
@@ -66,6 +113,34 @@ class SphTimetableClient:
                     )
                     continue
                 raise
+
+    def _derive_own(self, all_days: list) -> list:
+        """Build the personal plan from the courses listed in Mein Unterricht.
+
+        Used when the school publishes only the complete class plan. Any
+        failure leaves the personal plan empty, i.e. the complete plan is used
+        as before.
+        """
+        try:
+            courses = SphMeinUnterrichtClient(self.auth).get_courses()
+        except Exception as err:  # pragma: no cover - network/layout failures
+            _LOGGER.warning(
+                "SPH: Kursliste aus Mein Unterricht nicht verfügbar (%s); "
+                "persönlicher Stundenplan kann nicht abgeleitet werden",
+                err,
+            )
+            return []
+        own = derive_own_plan(all_days, courses)
+        if own:
+            kept = sum(len(day) for day in own)
+            total = sum(len(day) for day in all_days)
+            _LOGGER.debug(
+                "SPH: persönlicher Stundenplan aus %s Kursen abgeleitet (%s von %s Stunden)",
+                len(courses),
+                kept,
+                total,
+            )
+        return own
 
     @staticmethod
     def _extract_student_class(soup: BeautifulSoup, page_url: str = "") -> str:

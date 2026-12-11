@@ -13,6 +13,11 @@ from ...const import SPH_BASE
 
 _LOGGER = logging.getLogger(__name__)
 
+# Teacher buttons carry titles like "Nachname, Vorname (KÜRZEL)".
+_TEACHER_TITLE = re.compile(r"^\s*([^,(]+),\s*([^(]*)\(([^()]+)\)\s*$")
+# Technical accounts that are listed as course members but do not teach.
+_ADMIN_CODES = frozenset({"VERW"})
+
 WEEKDAYS = (
     "Montag",
     "Dienstag",
@@ -36,6 +41,14 @@ class SphMeinUnterrichtClient:
 
     def get_homework(self):
         """Fetch current course entries and return all available homework tasks."""
+        return self._parse(self._fetch_entries())
+
+    def get_courses(self) -> list[dict]:
+        """Return the child's own courses with their teachers."""
+        return self._parse_courses(self._fetch_entries())
+
+    def _fetch_entries(self):
+        """Fetch the "Aktuelle Einträge" table body of meinunterricht.php."""
         for attempt in range(2):
             try:
                 self.auth.login(force=attempt == 1)
@@ -65,7 +78,7 @@ class SphMeinUnterrichtClient:
                     raise RuntimeError(
                         "Die SPH-Seite Mein Unterricht enthält keine Tabelle mit aktuellen Einträgen."
                     )
-                return self._parse(table)
+                return table
             except RuntimeError:
                 if attempt == 0:
                     _LOGGER.warning(
@@ -96,12 +109,26 @@ class SphMeinUnterrichtClient:
 
             name = row.select_one(".name")
             date_element = row.select_one(".datum")
-            teacher = row.select_one(".teacher button")
+            teacher = next(
+                (
+                    button
+                    for button in row.select(".teacher button")
+                    if not cls._is_admin_code(cls._extract_teacher_code(button))
+                ),
+                row.select_one(".teacher button"),
+            )
             topic = row.select_one(".thema")
             done_element = row.select_one(".homework .done")
             undone_element = row.select_one(".homework .undone")
 
             course = unescape(name.get_text(" ", strip=True)) if name else ""
+            course_teachers = [
+                code
+                for code in (
+                    cls._extract_teacher_code(button) for button in row.select(".teacher button")
+                )
+                if not cls._is_admin_code(code)
+            ]
             date_text = date_element.get_text(" ", strip=True) if date_element else ""
             date_iso, weekday = cls._parse_date(date_text)
             teacher_code = cls._extract_teacher_code(teacher)
@@ -113,7 +140,11 @@ class SphMeinUnterrichtClient:
             status_classes = (
                 set(done_element.get("class", [])) if done_element else set()
             )
-            if "offen" in status or "label-warning" in status_classes:
+            if done_element is not None and not done:
+                # The "erledigt" label is always present in the markup and only
+                # hidden while the task is open; its text alone is not a status.
+                completed = False
+            elif "offen" in status or "label-warning" in status_classes:
                 completed = False
             elif "erledigt" in status or "label-default" in status_classes:
                 completed = True
@@ -124,17 +155,46 @@ class SphMeinUnterrichtClient:
                 {
                     "datum": date_iso or date_text,
                     "wochentag": weekday,
-                    "fach": cls._extract_subject(course),
+                    "fach": cls._extract_subject(course, course_teachers),
                     "kurs": course,
                     "lehrer": teacher_code,
                     "thema": unescape(topic.get_text(" ", strip=True)) if topic else "",
                     "aufgabe": text,
                     "erledigt": completed,
+                    "kurs_lehrer": course_teachers,
                     "entry_id": row.get("data-entry", ""),
                     "book_id": row.get("data-book", ""),
                 }
             )
         return tasks
+
+    @classmethod
+    def _parse_courses(cls, tbody) -> list[dict]:
+        """Parse one entry per course with the teachers listed for it."""
+        courses = []
+        for row in tbody.find_all("tr", recursive=False):
+            name = row.select_one(".name")
+            course = unescape(name.get_text(" ", strip=True)) if name else ""
+            if not course:
+                continue
+            teachers = []
+            for button in row.select(".teacher button"):
+                match = _TEACHER_TITLE.search(button.get("title", ""))
+                if match:
+                    last, first, code = (part.strip() for part in match.groups())
+                else:
+                    last, first, code = "", "", button.get_text(" ", strip=True)
+                if cls._is_admin_code(code):
+                    continue
+                teachers.append({"kuerzel": code, "nachname": last, "vorname": first})
+            courses.append(
+                {
+                    "kurs": course,
+                    "book_id": row.get("data-book", ""),
+                    "lehrer": teachers,
+                }
+            )
+        return courses
 
     @staticmethod
     def _clean_homework(element) -> str:
@@ -153,9 +213,9 @@ class SphMeinUnterrichtClient:
         return parsed.date().isoformat(), WEEKDAYS[parsed.weekday()]
 
     @staticmethod
-    def _extract_subject(course: str) -> str:
+    def _extract_subject(course: str, teachers=()) -> str:
         """Normalize a course name to its plain subject name."""
-        return subject_from_course(course)
+        return subject_from_course(course, teachers)
 
     @staticmethod
     def _extract_teacher_code(element) -> str:
@@ -165,6 +225,12 @@ class SphMeinUnterrichtClient:
         title = element.get("title", "")
         match = re.search(r"\(([A-Za-zÄÖÜäöüß]+)\)", title)
         return match.group(1) if match else text
+
+    @staticmethod
+    def _is_admin_code(code: str) -> bool:
+        """Return True for technical accounts listed next to the real teachers."""
+        value = str(code or "").strip()
+        return not value or value.isdigit() or value.upper() in _ADMIN_CODES
 
     @staticmethod
     def _is_visible(element) -> bool:

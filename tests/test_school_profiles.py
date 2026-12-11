@@ -113,6 +113,15 @@ class SchoolProfileTransformTest(unittest.TestCase):
         self.assertEqual(profile.resolve_teacher("BÄR", hass), "Herr Beispiel")
         self.assertEqual(profile.resolve_teacher("UNBEKANNT", hass), "UNBEKANNT")
 
+    def test_co_taught_teachers_are_resolved_one_by_one(self):
+        profile = KFGProfile()
+        hass = _Hass(
+            {"sensor.kfg_kollegium": _State({"lehrer": {"FRA": "Frau Beispiel", "BÄR": "Herr Beispiel"}})}
+        )
+        self.assertEqual(profile.resolve_teachers("FRA, BÄR", hass), "Frau Beispiel, Herr Beispiel")
+        result = profile.transform_data({"teacher": "FRA, UNBEKANNT"}, hass)
+        self.assertEqual(result["teacher"], "Frau Beispiel, UNBEKANNT")
+
     def test_kfg_epoch_subject_names_are_cleaned_and_expanded(self):
         profile = KFGProfile()
 

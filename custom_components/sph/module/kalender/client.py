@@ -109,7 +109,7 @@ class SphCalendarClient:
                 {
                     "start": start,
                     "end": end,
-                    "all_day": not bool(time_start),
+                    "all_day": cls._is_all_day(time_start, time_end),
                     "summary": summary,
                     "description": value(row, "Beschreibung", "Description"),
                     "location": value(row, "Ort", "Location"),
@@ -119,6 +119,19 @@ class SphCalendarClient:
                 }
             )
         return events
+
+    @staticmethod
+    def _is_all_day(time_start: str, time_end: str) -> bool:
+        """Return True for entries without times or spanning 00:00 to 23:59.
+
+        Some schools export whole-day entries with explicit times 00:00-23:59
+        instead of leaving the time fields empty.
+        """
+        start = time_start.strip()
+        end = time_end.strip()
+        if not start:
+            return True
+        return start in ("00:00", "00:00:00") and end in ("", "23:59", "23:59:00", "23:59:59")
 
     @staticmethod
     def _parse_csv_datetime(date_value, time_value="", end_of_day=False):

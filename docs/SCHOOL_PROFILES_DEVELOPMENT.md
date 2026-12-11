@@ -307,6 +307,8 @@ def resolve_teacher(self, value, hass=None):
 
 Unbekannte Werte sollten möglichst unverändert bleiben.
 
+Lehrerfelder können bei Co-Teaching mehrere Kürzel enthalten (`ABCD, EFGH`). Die Basisklasse ruft `resolve_teacher()` über `resolve_teachers()` für jedes Kürzel einzeln auf; ein Profil muss dafür nichts tun.
+
 ## `resolve_subject(value)`
 
 Verwendet standardmäßig `subject_names`. Für komplexere Regeln kann die Methode überschrieben werden.

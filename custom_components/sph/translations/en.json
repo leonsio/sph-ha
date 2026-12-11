@@ -43,7 +43,7 @@
           "timetable_output": "Timetable output",
           "combine_calendars": "Use combined SPH calendar",
           "school_district": "School authority district for movable holidays",
-          "calendar_event_types": "Calendar event types (empty = all)",
+          "calendar_event_types": "Calendar types (empty = all, \"-Type\" excludes)",
           "active_modules": "Active modules"
         }
       }
