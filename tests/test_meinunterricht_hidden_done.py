@@ -64,6 +64,11 @@ class HiddenDoneLabelTest(unittest.TestCase):
         self.assertEqual(by_id["45"]["lehrer"], "MUST")
         self.assertEqual(by_id["46"]["lehrer"], "BEIS")
 
+    def test_subject_ignores_teacher_abbreviations(self):
+        tasks = SphMeinUnterrichtClient._parse(self.tbody)
+        by_id = {task["entry_id"]: task for task in tasks}
+        self.assertEqual(by_id["46"]["kurs_lehrer"], ["BEIS"])
+
 
 
 if __name__ == "__main__":

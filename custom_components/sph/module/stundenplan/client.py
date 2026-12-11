@@ -12,6 +12,47 @@ from ...const import SPH_BASE
 _LOGGER = logging.getLogger(__name__)
 
 
+def merge_co_teaching(days: list) -> list:
+    """Merge lessons that SPH lists once per teacher of a co-taught class.
+
+    Two entries are one lesson when they share slot, subject and week badge
+    and do not take place in different rooms. Parallel groups of the same
+    subject in different rooms (e.g. two second-language groups) stay apart.
+    The teachers are joined as ``ABCD, EFGH``.
+    """
+    merged_days = []
+    for day in days or []:
+        merged: list[dict] = []
+        for lesson in day:
+            target = next(
+                (
+                    item
+                    for item in merged
+                    if all(
+                        item.get(key) == lesson.get(key)
+                        for key in ("index", "duration", "start", "end", "subject", "badge")
+                    )
+                    and (
+                        not item.get("room")
+                        or not lesson.get("room")
+                        or item.get("room") == lesson.get("room")
+                    )
+                ),
+                None,
+            )
+            if target is None:
+                merged.append(dict(lesson))
+                continue
+            teachers = [t.strip() for t in str(target.get("teacher") or "").split(",") if t.strip()]
+            teacher = str(lesson.get("teacher") or "").strip()
+            if teacher and teacher not in teachers:
+                teachers.append(teacher)
+            target["teacher"] = ", ".join(teachers)
+            target["room"] = target.get("room") or lesson.get("room") or ""
+        merged_days.append(merged)
+    return merged_days
+
+
 class SphTimetableClient:
     """Schulportal Hessen timetable access and HTML parsing."""
 
@@ -53,8 +94,8 @@ class SphTimetableClient:
                 badge = soup.select_one("#aktuelleWoche")
                 return {
                     "week_badge": badge.get_text(" ", strip=True) if badge else None,
-                    "all": self._parse(all_table) if all_table else [],
-                    "own": self._parse(own_table) if own_table else [],
+                    "all": merge_co_teaching(self._parse(all_table) if all_table else []),
+                    "own": merge_co_teaching(self._parse(own_table) if own_table else []),
                     "klasse": self._extract_student_class(soup, response.url),
                 }
             except Exception as err:

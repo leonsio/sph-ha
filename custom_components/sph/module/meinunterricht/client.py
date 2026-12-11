@@ -112,6 +112,13 @@ class SphMeinUnterrichtClient:
             undone_element = row.select_one(".homework .undone")
 
             course = unescape(name.get_text(" ", strip=True)) if name else ""
+            course_teachers = [
+                code
+                for code in (
+                    cls._extract_teacher_code(button) for button in row.select(".teacher button")
+                )
+                if not cls._is_admin_code(code)
+            ]
             date_text = date_element.get_text(" ", strip=True) if date_element else ""
             date_iso, weekday = cls._parse_date(date_text)
             teacher_code = cls._extract_teacher_code(teacher)
@@ -138,12 +145,13 @@ class SphMeinUnterrichtClient:
                 {
                     "datum": date_iso or date_text,
                     "wochentag": weekday,
-                    "fach": cls._extract_subject(course),
+                    "fach": cls._extract_subject(course, course_teachers),
                     "kurs": course,
                     "lehrer": teacher_code,
                     "thema": unescape(topic.get_text(" ", strip=True)) if topic else "",
                     "aufgabe": text,
                     "erledigt": completed,
+                    "kurs_lehrer": course_teachers,
                     "entry_id": row.get("data-entry", ""),
                     "book_id": row.get("data-book", ""),
                 }
@@ -167,9 +175,9 @@ class SphMeinUnterrichtClient:
         return parsed.date().isoformat(), WEEKDAYS[parsed.weekday()]
 
     @staticmethod
-    def _extract_subject(course: str) -> str:
+    def _extract_subject(course: str, teachers=()) -> str:
         """Normalize a course name to its plain subject name."""
-        return subject_from_course(course)
+        return subject_from_course(course, teachers)
 
     @staticmethod
     def _extract_teacher_code(element) -> str:

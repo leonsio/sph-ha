@@ -104,7 +104,7 @@ Die gemeinsame Client-Schicht verwaltet Login, Session und erneute Anmeldung bei
 
 ### Fachnormalisierung
 
-`api/subjects.py` enthält schulübergreifende Fach-/Kursnormalisierung. Bekannte Kürzel und Schreibvarianten werden zentral aufgelöst.
+`api/subjects.py` enthält schulübergreifende Fach-/Kursnormalisierung. Bekannte Kürzel und Schreibvarianten werden zentral aufgelöst. Lehrerkürzel, Gruppen- und Schuljahresangaben in Kursnamen (`F 08b ABCD`, `L 06/1`, `26/27`) werden dabei entfernt.
 
 Schulspezifische Ausnahmen gehören dagegen in das jeweilige Schul-Profil.
 
@@ -224,6 +224,10 @@ Wichtige Attribute:
 
 Der JSON-Sensor enthält denselben logischen Payload im Attribut `json`.
 
+### Co-Teaching
+
+Das SPH listet eine Stunde mit zwei Lehrkräften als zwei Einträge. Einträge mit gleichem Slot, Fach und Wochenbadge, die nicht in verschiedenen Räumen stattfinden, werden zu einer Stunde mit `teacher: "ABCD, EFGH"` zusammengeführt. Parallele Gruppen desselben Fachs in verschiedenen Räumen bleiben getrennt. Profile lösen mehrere Kürzel über `resolve_teachers()` einzeln auf. Dadurch erzeugt der Stundenplan-Kalender je Stunde genau einen Termin mit eindeutiger UID.
+
 ### A/B-Wochen
 
 `wochenbeginn` verankert die gemeldete A/B-Woche. Datumsbezogene Ansichten schreiben daraus die Wochenkennung fort.
@@ -319,7 +323,7 @@ Eine explizit gesetzte Quelle bleibt autoritativ.
 
 Quelle: `meinunterricht.php`.
 
-Kursnamen werden auf gemeinsame Fachnamen normalisiert. Klassenbestandteile werden entfernt, bekannte Kürzel ausgeschrieben und der ursprüngliche Kurswert bleibt erhalten. Als Lehrkraft gilt die erste Lehrkraft des Kurses, die kein technisches Konto (Schulnummer, `VERW`) ist.
+Kursnamen werden auf gemeinsame Fachnamen normalisiert. Klassenbestandteile und die Kürzel der Kurslehrkräfte werden entfernt, bekannte Kürzel ausgeschrieben und der ursprüngliche Kurswert bleibt erhalten. Als Lehrkraft gilt die erste Lehrkraft des Kurses, die kein technisches Konto (Schulnummer, `VERW`) ist; `kurs_lehrer` enthält alle Kürzel.
 
 Der Erledigt-Status richtet sich nach der Sichtbarkeit der Markierungen `done`/`undone`; das Label „erledigt“ ist im Markup auch bei offenen Aufgaben vorhanden.
 
@@ -380,5 +384,6 @@ Die Tests decken unter anderem ab:
 - internen SPH-Vertretungsadapter,
 - Vertretungsplan-Normalisierung und JSON-Payload,
 - Kursnormalisierung,
+- Zusammenführung von Co-Teaching,
 - serverseitige Vertretungsanwendung,
 - Lovelace-Ressourcenregistrierung.

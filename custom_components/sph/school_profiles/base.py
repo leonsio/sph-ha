@@ -68,6 +68,17 @@ class SchoolProfile:
         """
         return value
 
+    def resolve_teachers(self, value: Any, hass=None) -> Any:
+        """Resolve a teacher value that may list several abbreviations.
+
+        Co-taught lessons carry comma-separated abbreviations (``ABCD, EFGH``);
+        each part is passed to ``resolve_teacher`` on its own.
+        """
+        if not isinstance(value, str) or "," not in value:
+            return self.resolve_teacher(value, hass)
+        parts = [part.strip() for part in value.split(",")]
+        return ", ".join(str(self.resolve_teacher(part, hass)) for part in parts if part)
+
     def resolve_subject(self, value: Any) -> Any:
         """Apply an exact school-specific subject-name replacement."""
         if not isinstance(value, str) or not value.strip():
@@ -97,7 +108,7 @@ class SchoolProfile:
                 continue
             prefix, content = line.split(":", 1)
             if prefix.strip().casefold() in labels:
-                content = str(self.resolve_teacher(content.strip(), hass) or "")
+                content = str(self.resolve_teachers(content.strip(), hass) or "")
                 result.append(f"{prefix}: {content}")
             else:
                 result.append(line)
@@ -115,7 +126,7 @@ class SchoolProfile:
         result: dict = {}
         for key, item in value.items():
             if key in self.teacher_fields:
-                result[key] = self.resolve_teacher(item, hass)
+                result[key] = self.resolve_teachers(item, hass)
             elif key in self.subject_fields:
                 result[key] = self.resolve_subject(item)
             elif key == "description":
@@ -192,7 +203,7 @@ class SchoolProfile:
         """Transform a date-aware timetable/calendar display record."""
         result = dict(display)
         result["subject"] = self.resolve_subject(result.get("subject"))
-        result["teacher"] = self.resolve_teacher(result.get("teacher"), hass)
+        result["teacher"] = self.resolve_teachers(result.get("teacher"), hass)
         if substitution:
             raw = str(substitution.get("art") or "").strip()
             if raw:

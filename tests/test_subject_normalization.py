@@ -52,5 +52,19 @@ class SubjectNormalizationTest(unittest.TestCase):
         )
 
 
+class CourseTeacherAndGroupTokenTest(unittest.TestCase):
+    def test_teacher_abbreviations_in_course_names(self):
+        self.assertEqual(subject_from_course("F 08b ABCD", ["ABCD", "VERW"]), "Französisch")
+        self.assertEqual(subject_from_course("Deutsch 08b ABCD_EFGH", ["ABCD", "EFGH"]), "Deutsch")
+        self.assertEqual(subject_from_course("Musik Abcd 26/27", ["ABCD"]), "Musik")
+        # Without the course's teachers the name is kept as before.
+        self.assertEqual(subject_from_course("F 08b ABCD"), "F ABCD")
+
+    def test_group_and_school_year_tokens(self):
+        self.assertEqual(subject_from_course("L 06/1"), "Latein")
+        self.assertEqual(subject_from_course("MU 06/1 (061Chor01-GYM)"), "Musik")
+        self.assertEqual(subject_from_course("Ethik 6 (06a, 06b)"), "Ethik")
+
+
 if __name__ == "__main__":
     unittest.main()

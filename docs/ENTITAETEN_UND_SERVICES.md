@@ -51,7 +51,7 @@ Strukturierter persönlicher Stundenplan.
 | `freie_tage` | erkannte schulfreie Datumswerte |
 | `freie_tage_kalender` | verwendete Kalenderquelle für schulfreie Tage |
 
-Unterrichtseinträge enthalten unter anderem Wochentag, Fach/Kürzel, aufgelösten Fachnamen, Lehrkraft, Raum, Beginn, Ende, Stundenindex, Dauer und gegebenenfalls A-/B-Kennzeichnungen.
+Unterrichtseinträge enthalten unter anderem Wochentag, Fach/Kürzel, aufgelösten Fachnamen, Lehrkraft, Raum, Beginn, Ende, Stundenindex, Dauer und gegebenenfalls A-/B-Kennzeichnungen. Bei Co-Teaching enthält `teacher` alle Lehrkräfte durch Komma getrennt.
 
 #### `sensor.stundenplan_NAME_KUERZEL_json`
 
@@ -121,7 +121,7 @@ Anzahl der aktuell vorhandenen Aufgaben.
 | `faecher_gesamt` | Anzahl unterschiedlicher Fächer |
 | `faecher_offen` | Anzahl der Fächer mit offenen Aufgaben |
 
-Kursbezeichnungen werden für die Fachübersicht normalisiert; der ursprüngliche Kurs bleibt in den jeweiligen Aufgabendaten erhalten.
+Kursbezeichnungen werden für die Fachübersicht normalisiert; der ursprüngliche Kurs bleibt in den jeweiligen Aufgabendaten erhalten. Aus SPH geladene Aufgaben enthalten zusätzlich `kurs_lehrer` mit den Kürzeln aller Kurslehrkräfte.
 
 #### `sensor.mein_unterricht_NAME_KUERZEL_json`
 
