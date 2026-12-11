@@ -43,7 +43,7 @@
           "timetable_output": "Stundenplan-Ausgabe",
           "combine_calendars": "Gemeinsamen SPH-Kalender verwenden",
           "school_district": "Schulamtsbezirk für bewegliche Ferientage",
-          "calendar_event_types": "Kalenderarten (leer = alle)",
+          "calendar_event_types": "Kalenderarten (leer = alle, „-Art“ schließt aus)",
           "active_modules": "Aktive Module"
         }
       }

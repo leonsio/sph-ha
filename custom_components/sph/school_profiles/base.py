@@ -28,6 +28,12 @@ class SchoolProfile:
     # Description prefixes whose value represents a teacher name/abbreviation.
     description_teacher_labels: tuple[str, ...] = ()
 
+    # Optional profile-owned HA entity whose attribute maps teacher
+    # abbreviations to names, e.g. {"ABCD": "Anna Beispiel"}. Unset by default:
+    # the core knows no school-specific entity.
+    teacher_entity: str | None = None
+    teacher_attribute = "lehrer"
+
     # Known fields that may safely be transformed without changing structure.
     teacher_fields = frozenset(
         {
@@ -57,16 +63,46 @@ class SchoolProfile:
     @property
     def state_entities(self) -> tuple[str, ...]:
         """Return profile-owned HA entities whose changes republish outputs."""
-        return ()
+        return (self.teacher_entity,) if self.teacher_entity else ()
+
+    def teacher_map(self, hass) -> dict:
+        """Return the profile's teacher directory from ``teacher_entity``."""
+        if hass is None or not self.teacher_entity:
+            return {}
+        state = hass.states.get(self.teacher_entity)
+        value = state.attributes.get(self.teacher_attribute, {}) if state else {}
+        return value if isinstance(value, dict) else {}
 
     def resolve_teacher(self, value: Any, hass=None) -> Any:
         """Resolve one teacher value.
 
-        The base implementation is intentionally a no-op. A school profile can
-        override this hook and use its own source, static mapping or algorithm.
-        The core integration contains no school-specific teacher entity.
+        Without ``teacher_entity`` this is a no-op. A profile that sets
+        ``teacher_entity`` gets abbreviations resolved case-insensitively from
+        that entity; unknown values stay unchanged. Profiles can still override
+        this hook with their own source, static mapping or algorithm.
         """
-        return value
+        if not self.teacher_entity or not isinstance(value, str) or not value.strip():
+            return value
+        raw = value.strip()
+        wanted = raw.casefold()
+        mapping = self.teacher_map(hass)
+        key = next(
+            (candidate for candidate in mapping if str(candidate).strip().casefold() == wanted),
+            None,
+        )
+        resolved = mapping.get(key) if key is not None else raw
+        return resolved if isinstance(resolved, str) and resolved.strip() else raw
+
+    def resolve_teachers(self, value: Any, hass=None) -> Any:
+        """Resolve a teacher value that may list several abbreviations.
+
+        Co-taught lessons carry comma-separated abbreviations (``ABCD, EFGH``);
+        each part is passed to ``resolve_teacher`` on its own.
+        """
+        if not isinstance(value, str) or "," not in value:
+            return self.resolve_teacher(value, hass)
+        parts = [part.strip() for part in value.split(",")]
+        return ", ".join(str(self.resolve_teacher(part, hass)) for part in parts if part)
 
     def resolve_subject(self, value: Any) -> Any:
         """Apply an exact school-specific subject-name replacement."""
@@ -97,7 +133,7 @@ class SchoolProfile:
                 continue
             prefix, content = line.split(":", 1)
             if prefix.strip().casefold() in labels:
-                content = str(self.resolve_teacher(content.strip(), hass) or "")
+                content = str(self.resolve_teachers(content.strip(), hass) or "")
                 result.append(f"{prefix}: {content}")
             else:
                 result.append(line)
@@ -115,7 +151,7 @@ class SchoolProfile:
         result: dict = {}
         for key, item in value.items():
             if key in self.teacher_fields:
-                result[key] = self.resolve_teacher(item, hass)
+                result[key] = self.resolve_teachers(item, hass)
             elif key in self.subject_fields:
                 result[key] = self.resolve_subject(item)
             elif key == "description":
@@ -192,7 +228,7 @@ class SchoolProfile:
         """Transform a date-aware timetable/calendar display record."""
         result = dict(display)
         result["subject"] = self.resolve_subject(result.get("subject"))
-        result["teacher"] = self.resolve_teacher(result.get("teacher"), hass)
+        result["teacher"] = self.resolve_teachers(result.get("teacher"), hass)
         if substitution:
             raw = str(substitution.get("art") or "").strip()
             if raw:

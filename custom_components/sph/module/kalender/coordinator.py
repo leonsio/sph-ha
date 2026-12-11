@@ -75,19 +75,26 @@ def normalize_calendar_event_types(event_types=None) -> list[str]:
 def relevant_calendar_events(events, event_types=None):
     """Return SPH calendar entries matching the configured selection.
 
-    If no event types are configured, no filtering is applied.
+    If no event types are configured, no filtering is applied. Entries
+    prefixed with "-" exclude a type; a selection that consists only of
+    exclusions keeps every other type, including entries without a type.
     """
     source = list(events or [])
     selected = normalize_calendar_event_types(event_types)
     if not selected:
         return source
 
-    wanted = {item.casefold() for item in selected}
-    return [
-        event
-        for event in source
-        if str(event.get("art", "")).strip().casefold() in wanted
-    ]
+    excluded = {item[1:].strip().casefold() for item in selected if item.startswith("-")}
+    wanted = {item.casefold() for item in selected if not item.startswith("-")}
+    result = []
+    for event in source:
+        art = str(event.get("art", "")).strip().casefold()
+        if art in excluded:
+            continue
+        if wanted and art not in wanted:
+            continue
+        result.append(event)
+    return result
 
 
 class SphCalendarCoordinator(DataUpdateCoordinator):

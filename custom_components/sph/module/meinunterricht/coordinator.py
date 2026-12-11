@@ -157,7 +157,9 @@ class SphMeinUnterrichtCoordinator(DataUpdateCoordinator):
 
         course = str(result.get("kurs") or "").strip()
         raw_subject = str(result.get("fach") or "").strip()
-        normalized_subject = subject_from_course(course or raw_subject)
+        normalized_subject = subject_from_course(
+            course or raw_subject, result.get("kurs_lehrer") or ()
+        )
         if normalized_subject:
             result["fach"] = normalized_subject
 

@@ -87,6 +87,7 @@ Schulspezifische Profile: [../schools/README.md](../schools/README.md).
 Aktuell vorhanden:
 
 - `kfg` – [Kaiserin-Friedrich-Gymnasium Bad Homburg](../schools/kfg/README.md)
+- `viko` – [Viktoriaschule Darmstadt](../schools/viko/README.md)
 
 ## Ressourcen und Cache
 

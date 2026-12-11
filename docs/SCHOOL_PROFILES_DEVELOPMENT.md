@@ -279,6 +279,17 @@ def state_entities(self) -> tuple[str, ...]:
 
 Schulspezifische Entity-Namen gehören ausschließlich in das konkrete Profil. Der Core kennt diese Namen nicht.
 
+### `teacher_entity` und `teacher_attribute`
+
+Für das häufige Muster „Lehrerverzeichnis als HA-Entity“ genügt es, im Profil die Entity anzugeben:
+
+```python
+teacher_entity = "sensor.beispielschule_kollegium"
+teacher_attribute = "lehrer"  # Standard
+```
+
+Die Basisklasse liefert dann `state_entities` und löst Kürzel in `resolve_teacher()` case-insensitiv über das Attribut auf. Unbekannte Kürzel bleiben unverändert. Ohne `teacher_entity` bleibt `resolve_teacher()` ein No-op.
+
 Beispiel:
 
 ```python
@@ -306,6 +317,8 @@ def resolve_teacher(self, value, hass=None):
 ```
 
 Unbekannte Werte sollten möglichst unverändert bleiben.
+
+Lehrerfelder können bei Co-Teaching mehrere Kürzel enthalten (`ABCD, EFGH`). Die Basisklasse ruft `resolve_teacher()` über `resolve_teachers()` für jedes Kürzel einzeln auf; ein Profil muss dafür nichts tun.
 
 ## `resolve_subject(value)`
 

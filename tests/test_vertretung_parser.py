@@ -82,5 +82,24 @@ class VertretungParserTest(unittest.TestCase):
         self.assertEqual(SphVertretungClient._parse_lessons("4"), [4])
 
 
+class AffectedTeachersSectionTest(unittest.TestCase):
+    def test_affected_teachers_are_not_news(self):
+        html = """
+        <div id="tag14_12_2026" class="panel">
+          <div class="panel-heading">Montag <span class="badge woche">A-Woche</span></div>
+          <div class="panel-body">
+            <table class="table infos"><tbody>
+              <tr class="subheader"><td><b>Betroffene Lehrende</b></td></tr>
+              <tr><td>ABCD, EFGH, zz_VET1</td></tr>
+              <tr class="subheader"><td>Allgemein</td></tr>
+              <tr><td>Wandertag der Klassen 5</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+        """
+        panel = BeautifulSoup(html, "html.parser").select_one("div[id^=tag]")
+        self.assertEqual(SphVertretungClient._parse_news(panel), ["Wandertag der Klassen 5"])
+
+
 if __name__ == "__main__":
     unittest.main()
