@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from datetime import date, timedelta
 import json
 
 from homeassistant.components.sensor import SensorEntity
@@ -14,9 +15,25 @@ from .coordinator import relevant_calendar_events
 CALENDAR_ATTRIBUTE_LIMIT = 50
 
 
-def calendar_preview(events, event_types=None):
-    """Return only configured calendar entries for card consumption."""
-    relevant = relevant_calendar_events(events, event_types)
+def _preview_start(today: date | None = None) -> str:
+    """Return the Monday of the current week as ISO date string."""
+    today = today or date.today()
+    return (today - timedelta(days=today.weekday())).isoformat()
+
+
+def calendar_preview(events, event_types=None, today: date | None = None):
+    """Return the configured upcoming calendar entries for card consumption.
+
+    The preview starts with the current week so that cards showing this week
+    still find its entries; earlier entries of the school year would otherwise
+    fill the limited preview and hide upcoming class tests.
+    """
+    since = _preview_start(today)
+    relevant = [
+        event
+        for event in relevant_calendar_events(events, event_types)
+        if str(event.get("end") or event.get("start") or "")[:10] >= since
+    ]
     return [
         {
             "start": event.get("start", ""),
@@ -103,6 +120,7 @@ class SphCalendarSensor(CoordinatorEntity, SensorEntity):
             for event in events
         ]
         timetable_data = self.timetable_coordinator.data or {}
+        preview = calendar_preview(transformed, self.coordinator.event_types)
         art_counts = Counter(
             str(event.get("art", "")).strip()
             for event in transformed
@@ -118,9 +136,9 @@ class SphCalendarSensor(CoordinatorEntity, SensorEntity):
             "kind_kürzel": self.entry.data.get(CONF_CHILD_SHORTCUT, ""),
             "klasse": timetable_data.get("klasse", ""),
             "kalenderarten": list(self.coordinator.event_types),
-            "termine": calendar_preview(transformed, self.coordinator.event_types),
+            "termine": preview,
             "termine_gesamt": len(transformed),
-            "termine_weitere": max(0, len(transformed) - CALENDAR_ATTRIBUTE_LIMIT),
+            "termine_weitere": max(0, len(transformed) - len(preview)),
             "arten": dict(art_counts),
             "verantwortliche": dict(responsible_counts),
             "attribution": "Schulportal Hessen",

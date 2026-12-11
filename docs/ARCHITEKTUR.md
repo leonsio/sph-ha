@@ -251,6 +251,8 @@ Quelle: `vertretungsplan.php`.
 
 `module/vertretung/client.py` liest die veröffentlichten Tagesbereiche und ordnet Tabellenfelder über die SPH-`data-field`-Kennzeichnungen zu. Hilfsfunktionen für Stundenbereiche und Vertretungsarten liegen in `helpers.py`.
 
+Abschnitte der Tagesinformationen, die Personal statt Nachrichten auflisten (`Betroffene Lehrende`), werden nicht als `hinweise` übernommen.
+
 Normalisierte Felder umfassen unter anderem:
 
 - `datum`
@@ -317,7 +319,9 @@ Eine explizit gesetzte Quelle bleibt autoritativ.
 
 Quelle: `meinunterricht.php`.
 
-Kursnamen werden auf gemeinsame Fachnamen normalisiert. Klassenbestandteile werden entfernt, bekannte Kürzel ausgeschrieben und der ursprüngliche Kurswert bleibt erhalten.
+Kursnamen werden auf gemeinsame Fachnamen normalisiert. Klassenbestandteile werden entfernt, bekannte Kürzel ausgeschrieben und der ursprüngliche Kurswert bleibt erhalten. Als Lehrkraft gilt die erste Lehrkraft des Kurses, die kein technisches Konto (Schulnummer, `VERW`) ist.
+
+Der Erledigt-Status richtet sich nach der Sichtbarkeit der Markierungen `done`/`undone`; das Label „erledigt“ ist im Markup auch bei offenen Aufgaben vorhanden.
 
 Normaler Sensor und JSON-Sensor liefern zusätzlich:
 
@@ -337,7 +341,7 @@ Das aktive Schul-Profil wird auf Sensor-, JSON- und Kalenderdaten angewandt.
 
 ## Schulkalender
 
-Der Schulkalender bevorzugt CSV und verwendet iCal als Fallback. Daten werden auf das relevante hessische Schuljahr begrenzt. Optional können Kalenderarten gefiltert werden. Lokale eigene Kalendertermine werden separat gespeichert.
+Der Schulkalender bevorzugt CSV und verwendet iCal als Fallback. Daten werden auf das relevante hessische Schuljahr begrenzt. CSV-Einträge ohne Uhrzeit oder von 00:00 bis 23:59 gelten als ganztägig; ihr inklusives Enddatum wird für native Kalender in ein exklusives umgerechnet. Optional können Kalenderarten gefiltert werden. Lokale eigene Kalendertermine werden separat gespeichert.
 
 Profil-Hooks können einzelne Kalenderdatensätze sowie strukturierte Sensor-/JSON-Payloads aufbereiten.
 
