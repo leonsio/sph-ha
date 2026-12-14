@@ -42,6 +42,7 @@ REGISTRY = _load_package(
 )
 SchoolProfile = REGISTRY.SchoolProfile
 KFGProfile = type(REGISTRY.available_school_profiles()["kfg"])
+VikoProfile = type(REGISTRY.available_school_profiles()["viko"])
 
 
 class _State:
@@ -112,6 +113,15 @@ class SchoolProfileTransformTest(unittest.TestCase):
         self.assertEqual(profile.resolve_teacher("fra", hass), "Frau Beispiel")
         self.assertEqual(profile.resolve_teacher("BÄR", hass), "Herr Beispiel")
         self.assertEqual(profile.resolve_teacher("UNBEKANNT", hass), "UNBEKANNT")
+
+    def test_co_taught_teachers_are_resolved_one_by_one(self):
+        profile = KFGProfile()
+        hass = _Hass(
+            {"sensor.kfg_kollegium": _State({"lehrer": {"FRA": "Frau Beispiel", "BÄR": "Herr Beispiel"}})}
+        )
+        self.assertEqual(profile.resolve_teachers("FRA, BÄR", hass), "Frau Beispiel, Herr Beispiel")
+        result = profile.transform_data({"teacher": "FRA, UNBEKANNT"}, hass)
+        self.assertEqual(result["teacher"], "Frau Beispiel, UNBEKANNT")
 
     def test_kfg_epoch_subject_names_are_cleaned_and_expanded(self):
         profile = KFGProfile()
@@ -248,6 +258,81 @@ class SchoolProfileTransformTest(unittest.TestCase):
 
         self.assertEqual(result["teacher"], "Frau Beispiel")
         self.assertEqual(result["label"], "Vertretung")
+
+
+class VikoProfileTest(unittest.TestCase):
+    def test_profile_is_discovered_with_frontend(self):
+        profiles = REGISTRY.available_school_profiles()
+        self.assertIn("viko", profiles)
+        self.assertEqual(
+            profiles["viko"].config_option(),
+            {"value": "viko", "label": "Viktoriaschule Darmstadt"},
+        )
+        self.assertTrue((PROFILE_DIR / "viko" / "frontend" / "lovelace.js").is_file())
+        paths = dict(REGISTRY.school_profile_frontend_paths())
+        self.assertEqual(paths["viko"], PROFILE_DIR / "viko" / "frontend")
+
+    def test_teacher_directory_is_profile_local(self):
+        profile = VikoProfile()
+        hass = _Hass(
+            {"sensor.viko_kollegium": _State({"lehrer": {"ABCD": "Anna Beispiel", "JuHu": "Jule Huhn"}})}
+        )
+        self.assertEqual(profile.state_entities, ("sensor.viko_kollegium",))
+        self.assertEqual(profile.resolve_teacher("abcd", hass), "Anna Beispiel")
+        self.assertEqual(profile.resolve_teacher("JUHU", hass), "Jule Huhn")
+        self.assertEqual(profile.resolve_teacher("UNBK", hass), "UNBK")
+        self.assertEqual(profile.resolve_teacher("ABCD", _Hass()), "ABCD")
+
+    def test_subject_abbreviations_and_school_year_marker(self):
+        profile = VikoProfile()
+        self.assertEqual(profile.resolve_subject("Deu"), "Deutsch")
+        self.assertEqual(profile.resolve_subject("PhysÜ"), "Physik-Übung")
+        self.assertEqual(profile.resolve_subject("Kl 7-10"), "Klassenlehrerstunde")
+        self.assertEqual(profile.resolve_subject("Englisch Sj"), "Englisch")
+        self.assertEqual(profile.resolve_subject("KLS Sj"), "Klassenlehrerstunde")
+        self.assertEqual(profile.resolve_subject("AG PC"), "AG PC")
+
+    def test_substitution_keeps_raw_values_and_resolves_teachers(self):
+        profile = VikoProfile()
+        hass = _Hass({"sensor.viko_kollegium": _State({"lehrer": {"ABCD": "Anna Beispiel"}})})
+        payload = {"tage": [{"eintraege": [{"lehrer": "ABCD", "fach": "Phys", "art": "Entfall"}]}]}
+        result = profile.transform_substitution_payload(payload, hass)
+        entry = result["tage"][0]["eintraege"][0]
+        self.assertEqual(entry["lehrer"], "Anna Beispiel")
+        self.assertEqual(entry["fach"], "Physik")
+        self.assertEqual(entry["art"], "Entfall")
+        self.assertEqual(result["school_profile"], "viko")
+
+    def test_co_taught_teachers_are_resolved_one_by_one(self):
+        profile = VikoProfile()
+        hass = _Hass({"sensor.viko_kollegium": _State({"lehrer": {"ABCD": "Anna Beispiel", "EFGH": "Erik Muster"}})})
+        self.assertEqual(profile.resolve_teachers("ABCD, EFGH", hass), "Anna Beispiel, Erik Muster")
+        result = profile.transform_data({"teacher": "ABCD, UNBK"}, hass)
+        self.assertEqual(result["teacher"], "Anna Beispiel, UNBK")
+
+    def test_untyped_class_tests_get_calendar_type(self):
+        profile = VikoProfile()
+        test = profile.transform_calendar_item({"art": "", "summary": "Mathematik 07x Arbeit"})
+        short = profile.transform_calendar_item({"art": "", "summary": "Chemie 07x Lernkontrolle"})
+        other = profile.transform_calendar_item({"art": "", "summary": "Arbeitskreis Schulgarten"})
+        typed = profile.transform_calendar_item({"art": "Abitur", "summary": "Abitur Arbeit"})
+        self.assertEqual(test["art"], "Arbeiten")
+        self.assertEqual(short["art"], "Arbeiten")
+        self.assertEqual(other["art"], "")
+        self.assertEqual(typed["art"], "Abitur")
+
+    def test_own_basic_plan_is_not_profiled(self):
+        profile = VikoProfile()
+        payload = {
+            "eigener_grundplan": [[{"subject": "Deu", "fach": "Deu", "teacher": "ABCD"}]],
+            "eigener_plan": [[{"subject": "Deu", "fach": "Deu", "teacher": "ABCD"}]],
+            "tage": [],
+        }
+        hass = _Hass({"sensor.viko_kollegium": _State({"lehrer": {"ABCD": "Anna Beispiel"}})})
+        result = profile.transform_timetable_payload(payload, hass)
+        self.assertEqual(result["eigener_plan"][0][0]["teacher"], "Anna Beispiel")
+        self.assertEqual(result["eigener_plan"][0][0]["fach"], "Deutsch")
+        self.assertEqual(result["eigener_grundplan"], payload["eigener_grundplan"])
 
 
 if __name__ == "__main__":

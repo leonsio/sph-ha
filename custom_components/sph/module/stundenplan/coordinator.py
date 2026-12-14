@@ -37,7 +37,7 @@ class SphTimetableCoordinator(DataUpdateCoordinator):
 
     def __init__(self, hass, entry, auth: SphAuthClient):
         self.entry = entry
-        self.client = SphTimetableClient(auth)
+        self.client = SphTimetableClient(auth, derive_personal_plan=bool(entry.data.get("derive_personal_plan", False)))
         self.enabled = bool(entry.data.get(CONF_MODULE_STUNDENPLAN, DEFAULT_MODULE_ENABLED))
         self._last_successful_data = None
         self._free_day_unsubs: list = []

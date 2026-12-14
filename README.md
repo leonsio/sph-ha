@@ -53,7 +53,7 @@ Weitere Einstellungen können später über die Integrationsoptionen geändert w
 | **Stundenplan-Ausgabe** | Wahl zwischen dem persönlichen Stundenplan und einer erweiterten Ausgabe, die zusätzlich den vollständigen vom SPH gelieferten Stundenplan enthält. |
 | **Gemeinsamen SPH-Kalender verwenden** | Fasst Stundenplan, Schulkalender und Lerngruppen in einer gemeinsamen Kalenderansicht zusammen. Alternativ können die Kalender getrennt verwendet werden. |
 | **Schulamtsbezirk für bewegliche Ferientage** | Lädt die für den ausgewählten hessischen Schulamtsbezirk veröffentlichten beweglichen Ferientage und berücksichtigt sie bei schulfreien Tagen. |
-| **Kalenderarten** | Filtert die Arten des SPH-Schulkalenders. Bleibt das Feld leer, werden alle Kalenderarten übernommen. |
+| **Kalenderarten** | Filtert die Arten des SPH-Schulkalenders. Bleibt das Feld leer, werden alle Kalenderarten übernommen. Mit vorangestelltem `-` wird eine Art ausgeschlossen, z. B. `-Schulwochen`. |
 | **Aktive Module** | Legt fest, welche Bereiche der Integration verwendet werden sollen. |
 
 Änderungen an den Optionen werden gespeichert und die Integration anschließend automatisch neu geladen.
@@ -63,6 +63,8 @@ Weitere Einstellungen können später über die Integrationsoptionen geändert w
 Der persönliche Stundenplan berücksichtigt die vom Schulportal gemeldete A-/B-Woche und kann schulfreie Tage aus Home Assistant sowie die konfigurierten beweglichen Ferientage berücksichtigen.
 
 Vertretungen aus dem SPH-Vertretungsplan können in datumsbezogenen Stundenplan-Darstellungen und Kalendern berücksichtigt werden. Dazu gehören unter anderem Entfälle, Vertretungslehrkräfte, Raumänderungen und Fachwechsel.
+
+Manche Schulen veröffentlichen im SPH nur den Gesamtplan der Klasse und lassen den persönlichen Plan leer. Der Gesamtplan enthält dann alle parallelen Angebote (zweite Fremdsprachen, Religion/Ethik, AGs, Förderkurse). In diesem Fall leitet SPH-HA den persönlichen Plan aus den Kursen in **Mein Unterricht** ab: Eine Stunde wird übernommen, wenn das Kind einen Kurs mit derselben Lehrkraft und demselben Fach belegt. Lässt sich keine Kursliste lesen oder zuordnen, bleibt es beim Gesamtplan.
 
 Die Auswahl der Stundenplanquelle bleibt unabhängig vom Schul-Profil. Ein Profil verarbeitet die veröffentlichte Konfiguration, wählt aber keine alternative Stundenplanquelle.
 
@@ -124,6 +126,7 @@ Die bestehende Sensorstruktur bleibt dabei grundsätzlich erhalten. Profilierte 
 Derzeit vorhanden:
 
 - [`kfg` – Kaiserin-Friedrich-Gymnasium Bad Homburg](docs/schools/kfg/README.md)
+- [`viko` – Viktoriaschule Darmstadt](docs/schools/viko/README.md)
 
 Benutzerdokumentation: [Schul-Profile](docs/SCHOOL_PROFILES.md)
 
