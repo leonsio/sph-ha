@@ -50,6 +50,7 @@ Weitere Einstellungen können später über die Integrationsoptionen geändert w
 | **Passwort** | Passwort des SPH-Kontos. |
 | **Schul-Profil** | Optionales, pro Kind gespeichertes Profil für schulspezifische Daten- und Darstellungsanpassungen. Standard ist kein Profil. |
 | **Aktualisierungsintervall** | Legt fest, wie häufig die Daten regulär aktualisiert werden. Zulässig sind 5 bis 1440 Minuten, Standard sind 60 Minuten. |
+| **Persönlichen Stundenplan aus Kursen ableiten** | Optional (standardmäßig aus); nutzt die Kursliste, wenn kein persönlicher Plan geliefert wird. Die Zuordnung ist heuristisch und kann unvollständig sein. |
 | **Nachrichten: Abrufintervall** | Legt fest, wie häufig der Nachrichten-Posteingang abgerufen wird. Zulässig sind 15 bis 10080 Minuten, Standard sind 1440 Minuten (einmal täglich). |
 | **Bezugsstunde für Entfälle** | Legt fest, welche Schulstunde für die Prüfung auf einen Ausfall heute bzw. morgen verwendet wird. |
 | **Stundenplan-Ausgabe** | Wahl zwischen dem persönlichen Stundenplan und einer erweiterten Ausgabe, die zusätzlich den vollständigen vom SPH gelieferten Stundenplan enthält. |

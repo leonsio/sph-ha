@@ -88,6 +88,10 @@ def free_day_dates(events, window_start: date, window_end: date) -> list[str]:
     for event in events or []:
         if str(event.get("art") or "").strip().casefold() not in FREE_DAY_EVENT_TYPES:
             continue
+        # Calendar clients explicitly classify all-day events. Do not suppress a
+        # full school day for an explicitly timed appointment.
+        if event.get("all_day") is False:
+            continue
         start_day = _calendar_day(event.get("start"))
         if start_day is None:
             continue

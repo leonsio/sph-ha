@@ -37,11 +37,15 @@ def _lesson(subject, teacher, room, index=5, start="11:35"):
 
 class CoTeachingTest(unittest.TestCase):
     def test_co_taught_lesson_is_merged(self):
-        days = [[_lesson("Deu", "ABCD", "R307"), _lesson("Deu", "EFGH", "")]]
+        days = [[_lesson("Deu", "ABCD", "R307"), _lesson("Deu", "EFGH", "R307")]]
         merged = TIMETABLE["merge_co_teaching"](days)
         self.assertEqual(len(merged[0]), 1)
         self.assertEqual(merged[0][0]["teacher"], "ABCD, EFGH")
         self.assertEqual(merged[0][0]["room"], "R307")
+
+    def test_missing_room_does_not_merge(self):
+        days = [[_lesson("Deu", "ABCD", "R307"), _lesson("Deu", "EFGH", "")]]
+        self.assertEqual(len(TIMETABLE["merge_co_teaching"](days)[0]), 2)
 
     def test_parallel_groups_in_different_rooms_stay_apart(self):
         days = [[_lesson("L2", "ABCD", "R111"), _lesson("L2", "EFGH", "R108")]]

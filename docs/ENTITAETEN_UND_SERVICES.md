@@ -215,7 +215,7 @@ Das Modul ist standardmäßig deaktiviert. Bis zum ersten Abruf nach dem Start v
 
 ### `event.neue_nachricht_NAME_KUERZEL`
 
-Löst den Eventtyp `neue_nachricht` aus, wenn bei einem Abruf mindestens eine Unterhaltung im Posteingang neu ungelesen ist. Das ist der Fall bei einer neuen Unterhaltung oder einer neuen Antwort in einer bereits gelesenen Unterhaltung. Je Abruf wird höchstens ein Event ausgelöst; es fasst alle neuen Unterhaltungen zusammen. (Mehrere Events im selben Moment würde Home Assistant zu einer einzigen Zustandsänderung zusammenfassen.)
+Löst den Eventtyp `neue_nachricht` aus, wenn bei einem Abruf mindestens eine Unterhaltung im Posteingang neu ungelesen ist. Das ist der Fall bei einer neuen Unterhaltung oder einer neuen Antwort in einer bereits gelesenen Unterhaltung oder einem erhöhten Zeitstempel einer ungelesenen Unterhaltung. Je Abruf wird höchstens ein Event ausgelöst; es fasst alle neuen Unterhaltungen zusammen. (Mehrere Events im selben Moment würde Home Assistant zu einer einzigen Zustandsänderung zusammenfassen.)
 
 Beim ersten Abruf nach dem Einrichten oder Aktivieren des Moduls werden keine Events ausgelöst; bereits vorhandene ungelesene Nachrichten gelten als bekannt. Der Stand wird dauerhaft gespeichert, sodass ein Neustart keine doppelten Events erzeugt.
 

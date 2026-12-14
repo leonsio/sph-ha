@@ -18,7 +18,7 @@ def merge_co_teaching(days: list) -> list:
     """Merge lessons that SPH lists once per teacher of a co-taught class.
 
     Two entries are one lesson when they share slot, subject and week badge
-    and do not take place in different rooms. Parallel groups of the same
+    and share a known room. Parallel groups of the same
     subject in different rooms (e.g. two second-language groups) stay apart.
     The teachers are joined as ``ABCD, EFGH``.
     """

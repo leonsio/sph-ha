@@ -67,6 +67,7 @@ class SphTimetableCoordinator(DataUpdateCoordinator):
                 lambda: self.hass.async_create_task(self.async_refresh_free_days())
             )
         )
+        self.hass.async_create_task(self.async_refresh_free_days())
 
     def _school_calendar_free_days(self) -> list[str]:
         """Return free days taken from the SPH school calendar."""

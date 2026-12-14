@@ -61,7 +61,7 @@ def parse_headers(rows) -> list[dict]:
 
 
 def unread_state(items) -> dict[str, dict]:
-    """Map message id -> unread flag, for change detection across polls."""
+    """Map message id to unread flag and timestamp for change detection."""
     return {item["id"]: {"unread": bool(item["ungelesen"]), "timestamp": item["datum_unix"]} for item in items}
 
 
@@ -91,7 +91,7 @@ def detect_new(previous: dict | None, items) -> list[dict]:
     ``previous`` is ``None`` on the very first poll: then nothing counts as
     new, so existing unread messages do not fire events after installation.
     A message counts as new when it is unread and was either unknown before
-    or known as read (e.g. a reply arrived in an existing conversation).
+    or known as read, or its portal timestamp has increased since the last poll.
     """
     if previous is None:
         return []

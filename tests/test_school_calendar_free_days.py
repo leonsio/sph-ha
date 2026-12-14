@@ -103,6 +103,10 @@ class SchoolCalendarFreeDaysTest(unittest.TestCase):
         days = free_day_dates(events, date(2027, 1, 10), date(2027, 1, 20))
         self.assertEqual(days, ["2027-01-10", "2027-01-11", "2027-01-12"])
 
+    def test_timed_holiday_category_does_not_remove_lessons(self):
+        event = {"art": "Ferien und freie Tage", "start": "2026-12-10T10:00:00", "end": "2026-12-10T11:00:00", "all_day": False}
+        self.assertEqual(free_day_dates([event], *WINDOW), [])
+
     def test_missing_start_is_ignored(self):
         self.assertEqual(free_day_dates([{"art": "Ferien und freie Tage"}], *WINDOW), [])
 
