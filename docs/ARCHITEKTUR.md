@@ -249,7 +249,8 @@ Das SPH listet eine Stunde mit zwei Lehrkräften als zwei Einträge. Einträge m
 Berücksichtigt werden insbesondere:
 
 - `calendar.deutschland_he`, falls vorhanden,
-- bewegliche Ferientage des konfigurierten Schulamtsbezirks.
+- bewegliche Ferientage des konfigurierten Schulamtsbezirks,
+- Einträge der Art „Ferien und freie Tage“ aus dem SPH-Schulkalender, sofern das Kalendermodul aktiv ist. Sie zählen auch dann, wenn die Kalenderarten-Auswahl sie in der Kalenderansicht ausblendet. Der Stundenplan liest sie erneut ein, sobald der Kalender-Coordinator aktualisiert (`free_day_dates()` in `module/kalender/coordinator.py`).
 
 Freie Tage wirken auf Stundenplan-Sensoren, Lovelace-Auswahl und den nativen Stundenplan-Kalender.
 
