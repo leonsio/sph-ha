@@ -12,6 +12,8 @@ from ...const import SPH_BASE
 _LOGGER = logging.getLogger(__name__)
 
 DAY_ID_PATTERN = re.compile(r"^tag(\d{2})_(\d{2})_(\d{4})$")
+# Info sections that list staff data instead of notices of the day.
+NON_NEWS_SECTIONS = frozenset({"betroffene lehrende"})
 COLUMN_FIELDS = {
     "Stunde": "stunde",
     "Klasse": "klasse",
@@ -250,8 +252,12 @@ class SphVertretungClient:
     @staticmethod
     def _parse_news(panel) -> list[str]:
         notes = []
+        section = ""
         for cell in panel.select(".infos > tbody > tr > td"):
             if "subheader" in " ".join(cell.parent.get("class", [])):
+                section = cell.get_text(" ", strip=True).casefold()
+                continue
+            if section in NON_NEWS_SECTIONS:
                 continue
             for chunk in re.split(r"<hr[^>]*>", cell.decode_contents()):
                 text = BeautifulSoup(chunk, "html.parser").get_text(" ", strip=True)

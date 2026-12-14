@@ -13,6 +13,9 @@ from ...const import SPH_BASE
 
 _LOGGER = logging.getLogger(__name__)
 
+# Technical accounts that are listed as course members but do not teach.
+_ADMIN_CODES = frozenset({"VERW"})
+
 WEEKDAYS = (
     "Montag",
     "Dienstag",
@@ -96,7 +99,14 @@ class SphMeinUnterrichtClient:
 
             name = row.select_one(".name")
             date_element = row.select_one(".datum")
-            teacher = row.select_one(".teacher button")
+            teacher = next(
+                (
+                    button
+                    for button in row.select(".teacher button")
+                    if not cls._is_admin_code(cls._extract_teacher_code(button))
+                ),
+                row.select_one(".teacher button"),
+            )
             topic = row.select_one(".thema")
             done_element = row.select_one(".homework .done")
             undone_element = row.select_one(".homework .undone")
@@ -113,8 +123,6 @@ class SphMeinUnterrichtClient:
             status_classes = (
                 set(done_element.get("class", [])) if done_element else set()
             )
-            # SPH liefert beide Elemente aus und blendet eines per "hidden" aus.
-            # Sichtbarkeit hat Vorrang vor dem (immer gleichen) Text "erledigt".
             if undone:
                 completed = False
             elif done_element is not None and not done:
@@ -171,6 +179,12 @@ class SphMeinUnterrichtClient:
         title = element.get("title", "")
         match = re.search(r"\(([A-Za-zÄÖÜäöüß]+)\)", title)
         return match.group(1) if match else text
+
+    @staticmethod
+    def _is_admin_code(code: str) -> bool:
+        """Return True for technical accounts listed next to the real teachers."""
+        value = str(code or "").strip()
+        return not value or value.isdigit() or value.upper() in _ADMIN_CODES
 
     @staticmethod
     def _is_visible(element) -> bool:

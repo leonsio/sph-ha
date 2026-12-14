@@ -82,9 +82,9 @@ Anzahl der aktuell berücksichtigten Termine.
 | `kind`, `kind_kürzel`, `klasse` | Zuordnung zum Kind |
 | `school_profile` | aktives Schul-Profil |
 | `kalenderarten` | aktuell ausgewählte Kalenderarten |
-| `termine` | Vorschau der nächsten bzw. relevanten Termine, begrenzt auf 50 Einträge |
+| `termine` | Vorschau der Termine ab Beginn der laufenden Woche, begrenzt auf 50 Einträge |
 | `termine_gesamt` | Gesamtzahl der berücksichtigten Termine |
-| `termine_weitere` | Zahl der Termine außerhalb der 50 Einträge der Vorschau |
+| `termine_weitere` | Zahl der Termine außerhalb der Vorschau |
 | `arten` | Anzahl der Termine je Kalenderart |
 | `verantwortliche` | Anzahl der Termine je Verantwortlichem |
 
@@ -179,7 +179,7 @@ Gesamtzahl der Einträge in den aktuell veröffentlichten Plantagen.
 | `morgen` | Einträge für morgen |
 | `anzahl_heute`, `anzahl_morgen` | Anzahl der Einträge |
 | `entfaelle_heute`, `entfaelle_morgen` | Zahl erkannter Entfälle |
-| `hinweise` | zusammengefasste Hinweise der veröffentlichten Tage |
+| `hinweise` | zusammengefasste Hinweise der veröffentlichten Tage (ohne die Liste „Betroffene Lehrende“) |
 | `aktualisiert` | vom SPH gelieferter Aktualisierungsstand |
 | `wird_aktualisiert` | Kennzeichnung eines laufenden Portalupdates |
 | `geplante_tage` | Datumswerte der veröffentlichten Plantage |
