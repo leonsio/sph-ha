@@ -41,6 +41,7 @@ Vorhandene Profile:
 | Profil | Schule |
 |---|---|
 | `kfg` | Kaiserin-Friedrich-Gymnasium Bad Homburg |
+| `viko` | Viktoriaschule Darmstadt |
 
 ## Pro Kind
 
@@ -123,6 +124,18 @@ Das Profil `kfg` enthält die Besonderheiten des Kaiserin-Friedrich-Gymnasiums B
 `sensor.kfg_kollegium` gehört ausschließlich zum KFG-Profil und ist keine allgemeine Voraussetzung für SPH-HA.
 
 Weitere Details: [KFG-Profil](schools/kfg/README.md)
+
+## Viko
+
+Das Profil `viko` enthält die Besonderheiten der Viktoriaschule Darmstadt. Dazu gehören insbesondere:
+
+- Auflösung von Lehrerkürzeln über die Viko-eigene Kollegiums-Entity
+- Langformen der an der Schule verwendeten Fachkürzel
+- Kennzeichnung der Klassenarbeiten und Lernkontrollen im Schulkalender als Kalenderart `Arbeiten`
+
+`sensor.viko_kollegium` gehört ausschließlich zum Viko-Profil und ist keine allgemeine Voraussetzung für SPH-HA.
+
+Weitere Details: [Viko-Profil](schools/viko/README.md)
 
 ## Eigene Profile entwickeln
 

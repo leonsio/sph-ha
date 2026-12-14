@@ -12,6 +12,8 @@
           "password": "Password",
           "school_profile": "School profile",
           "update_interval": "Update interval (minutes)",
+          "derive_personal_plan": "Derive personal timetable from courses",
+          "nachrichten_interval": "Messages: fetch interval (minutes)",
           "first_lesson": "Reference lesson for cancellation sensors",
           "timetable_output": "Timetable output",
           "combine_calendars": "Use combined SPH calendar",
@@ -39,11 +41,13 @@
           "password": "Password",
           "school_profile": "School profile",
           "update_interval": "Update interval (minutes)",
+          "derive_personal_plan": "Derive personal timetable from courses",
+          "nachrichten_interval": "Messages: fetch interval (minutes)",
           "first_lesson": "Reference lesson for cancellation sensors",
           "timetable_output": "Timetable output",
           "combine_calendars": "Use combined SPH calendar",
           "school_district": "School authority district for movable holidays",
-          "calendar_event_types": "Calendar event types (empty = all)",
+          "calendar_event_types": "Calendar types (empty = all, \"-Type\" excludes)",
           "active_modules": "Active modules"
         }
       }
@@ -60,7 +64,8 @@
         "kalender": "School calendar",
         "meinunterricht": "Mein Unterricht",
         "lerngruppen": "Learning groups",
-        "vertretung": "Substitution plan"
+        "vertretung": "Substitution plan",
+        "nachrichten": "Messages"
       }
     },
     "timetable_output": {

@@ -12,6 +12,8 @@
           "password": "Passwort",
           "school_profile": "Schul-Profil",
           "update_interval": "Aktualisierungsintervall (Minuten)",
+          "derive_personal_plan": "Persönlichen Stundenplan aus Kursen ableiten",
+          "nachrichten_interval": "Nachrichten: Abrufintervall (Minuten)",
           "first_lesson": "Bezugsstunde für Entfall-Sensoren",
           "timetable_output": "Stundenplan-Ausgabe",
           "combine_calendars": "Gemeinsamen SPH-Kalender verwenden",
@@ -39,11 +41,13 @@
           "password": "Passwort",
           "school_profile": "Schul-Profil",
           "update_interval": "Aktualisierungsintervall (Minuten)",
+          "derive_personal_plan": "Persönlichen Stundenplan aus Kursen ableiten",
+          "nachrichten_interval": "Nachrichten: Abrufintervall (Minuten)",
           "first_lesson": "Bezugsstunde für Entfall-Sensoren",
           "timetable_output": "Stundenplan-Ausgabe",
           "combine_calendars": "Gemeinsamen SPH-Kalender verwenden",
           "school_district": "Schulamtsbezirk für bewegliche Ferientage",
-          "calendar_event_types": "Kalenderarten (leer = alle)",
+          "calendar_event_types": "Kalenderarten (leer = alle, „-Art“ schließt aus)",
           "active_modules": "Aktive Module"
         }
       }
@@ -60,7 +64,8 @@
         "kalender": "Schulkalender",
         "meinunterricht": "Mein Unterricht",
         "lerngruppen": "Lerngruppen",
-        "vertretung": "Vertretungsplan"
+        "vertretung": "Vertretungsplan",
+        "nachrichten": "Nachrichten"
       }
     },
     "timetable_output": {

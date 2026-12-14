@@ -21,6 +21,7 @@ custom_components/sph/
 ├── __init__.py
 ├── binary_sensor.py
 ├── calendar.py
+├── event.py
 ├── config_flow.py
 ├── const.py
 ├── coordinator.py
@@ -29,11 +30,17 @@ custom_components/sph/
 ├── api/
 │   ├── auth_client.py
 │   ├── client.py
+│   ├── courses.py
 │   └── subjects.py
 ├── school_profiles/
 │   ├── __init__.py
 │   ├── base.py
-│   └── kfg/
+│   ├── kfg/
+│   │   ├── __init__.py
+│   │   ├── profile.py
+│   │   └── frontend/
+│   │       └── lovelace.js
+│   └── viko/
 │       ├── __init__.py
 │       ├── profile.py
 │       └── frontend/
@@ -43,7 +50,8 @@ custom_components/sph/
 │   ├── kalender/
 │   ├── meinunterricht/
 │   ├── lerngruppen/
-│   └── vertretung/
+│   ├── vertretung/
+│   └── nachrichten/
 ├── static/
 │   ├── school-profile.js
 │   ├── substitution-adapter.js
@@ -53,7 +61,8 @@ custom_components/sph/
 │   ├── sph-meinunterricht-card.js
 │   ├── sph-lerngruppen-card.js
 │   ├── sph-kalender-card.js
-│   └── sph-vertretungsplan-card.js
+│   ├── sph-vertretungsplan-card.js
+│   └── sph-nachrichten-card.js
 └── translations/
 ```
 
@@ -84,6 +93,10 @@ Dispatcher für die Sensoren der Module. Die Module liefern strukturierte Sensor
 
 Dispatcher für die Vertretungsplan-Binärsensoren.
 
+### `event.py`
+
+Dispatcher für die Event-Entität des Nachrichtenmoduls.
+
 ### `calendar.py`
 
 Erzeugt beziehungsweise kombiniert native Home-Assistant-Kalender:
@@ -104,7 +117,9 @@ Die gemeinsame Client-Schicht verwaltet Login, Session und erneute Anmeldung bei
 
 ### Fachnormalisierung
 
-`api/subjects.py` enthält schulübergreifende Fach-/Kursnormalisierung. Bekannte Kürzel und Schreibvarianten werden zentral aufgelöst.
+`api/subjects.py` enthält schulübergreifende Fach-/Kursnormalisierung. Bekannte Kürzel und Schreibvarianten werden zentral aufgelöst. Lehrerkürzel, Gruppen- und Schuljahresangaben in Kursnamen (`F 08b ABCD`, `L 06/1`, `26/27`) werden dabei entfernt. `subject_family()` ordnet Stundenplankürzel und Kursnamen einer gemeinsamen Fachfamilie zu (`Deu` ↔ `Deutsch 07x`).
+
+`api/courses.py` leitet aus dem Gesamtplan und der Kursliste aus Mein Unterricht einen persönlichen Stundenplan ab.
 
 Schulspezifische Ausnahmen gehören dagegen in das jeweilige Schul-Profil.
 
@@ -197,13 +212,14 @@ Ein Karten-Override kann über `school-profile` gesetzt werden.
 
 ## Modulaktivierung
 
-Aktuell existieren fünf Module:
+Aktuell existieren sechs Module:
 
 - Stundenplan
 - Schulkalender
 - Mein Unterricht
 - Lerngruppen
 - Vertretungsplan
+- Nachrichten
 
 Ein deaktiviertes Modul soll keine unnötigen SPH-Abrufe durchführen. Nicht benötigte Entities werden abhängig vom Modul entfernt oder nicht angelegt.
 
@@ -224,6 +240,14 @@ Wichtige Attribute:
 
 Der JSON-Sensor enthält denselben logischen Payload im Attribut `json`.
 
+### Persönlicher Plan ohne SPH-Vorlage
+
+Manche Schulen veröffentlichen nur den Gesamtplan (`#all`) und lassen den persönlichen Plan (`#own`) leer. Dann liest der Stundenplan-Client über den Mein-Unterricht-Client die Kursliste des Kindes und übernimmt aus dem Gesamtplan nur Stunden, für die ein Kurs mit derselben Lehrkraft und derselben Fachfamilie existiert. Das kostet einen zusätzlichen Abruf von `meinunterricht.php` je Aktualisierung, auch wenn das Modul Mein Unterricht deaktiviert ist. Lässt sich keine Kursliste lesen oder zuordnen, bleibt `own` leer und es gilt wie bisher der Gesamtplan.
+
+### Co-Teaching
+
+Das SPH listet eine Stunde mit zwei Lehrkräften als zwei Einträge. Einträge mit gleichem Slot, Fach und Wochenbadge, die nicht in verschiedenen Räumen stattfinden, werden zu einer Stunde mit `teacher: "ABCD, EFGH"` zusammengeführt. Parallele Gruppen desselben Fachs in verschiedenen Räumen bleiben getrennt. Profile lösen mehrere Kürzel über `resolve_teachers()` einzeln auf. Dadurch erzeugt der Stundenplan-Kalender je Stunde genau einen Termin mit eindeutiger UID.
+
 ### A/B-Wochen
 
 `wochenbeginn` verankert die gemeldete A/B-Woche. Datumsbezogene Ansichten schreiben daraus die Wochenkennung fort.
@@ -233,7 +257,8 @@ Der JSON-Sensor enthält denselben logischen Payload im Attribut `json`.
 Berücksichtigt werden insbesondere:
 
 - `calendar.deutschland_he`, falls vorhanden,
-- bewegliche Ferientage des konfigurierten Schulamtsbezirks.
+- bewegliche Ferientage des konfigurierten Schulamtsbezirks,
+- Einträge der Art „Ferien und freie Tage“ aus dem SPH-Schulkalender, sofern das Kalendermodul aktiv ist. Sie zählen auch dann, wenn die Kalenderarten-Auswahl sie in der Kalenderansicht ausblendet. Der Stundenplan liest sie erneut ein, sobald der Kalender-Coordinator aktualisiert (`free_day_dates()` in `module/kalender/coordinator.py`).
 
 Freie Tage wirken auf Stundenplan-Sensoren, Lovelace-Auswahl und den nativen Stundenplan-Kalender.
 
@@ -250,6 +275,8 @@ Quelle: `vertretungsplan.php`.
 ### Abruf und Normalisierung
 
 `module/vertretung/client.py` liest die veröffentlichten Tagesbereiche und ordnet Tabellenfelder über die SPH-`data-field`-Kennzeichnungen zu. Hilfsfunktionen für Stundenbereiche und Vertretungsarten liegen in `helpers.py`.
+
+Abschnitte der Tagesinformationen, die Personal statt Nachrichten auflisten (`Betroffene Lehrende`), werden nicht als `hinweise` übernommen.
 
 Normalisierte Felder umfassen unter anderem:
 
@@ -317,7 +344,11 @@ Eine explizit gesetzte Quelle bleibt autoritativ.
 
 Quelle: `meinunterricht.php`.
 
-Kursnamen werden auf gemeinsame Fachnamen normalisiert. Klassenbestandteile werden entfernt, bekannte Kürzel ausgeschrieben und der ursprüngliche Kurswert bleibt erhalten.
+Kursnamen werden auf gemeinsame Fachnamen normalisiert. Klassenbestandteile und die Kürzel der Kurslehrkräfte werden entfernt, bekannte Kürzel ausgeschrieben und der ursprüngliche Kurswert bleibt erhalten. Als Lehrkraft gilt die erste Lehrkraft des Kurses, die kein technisches Konto (Schulnummer, `VERW`) ist; `kurs_lehrer` enthält alle Kürzel.
+
+`get_courses()` liefert die Kursliste des Kindes mit Lehrkräften für die Ableitung des persönlichen Stundenplans.
+
+Der Erledigt-Status richtet sich nach der Sichtbarkeit der Markierungen `done`/`undone`; das Label „erledigt“ ist im Markup auch bei offenen Aufgaben vorhanden.
 
 Normaler Sensor und JSON-Sensor liefern zusätzlich:
 
@@ -337,9 +368,24 @@ Das aktive Schul-Profil wird auf Sensor-, JSON- und Kalenderdaten angewandt.
 
 ## Schulkalender
 
-Der Schulkalender bevorzugt CSV und verwendet iCal als Fallback. Daten werden auf das relevante hessische Schuljahr begrenzt. Optional können Kalenderarten gefiltert werden. Lokale eigene Kalendertermine werden separat gespeichert.
+Der Schulkalender bevorzugt CSV und verwendet iCal als Fallback. Daten werden auf das relevante hessische Schuljahr begrenzt. CSV-Einträge ohne Uhrzeit oder von 00:00 bis 23:59 gelten als ganztägig; ihr inklusives Enddatum wird für native Kalender in ein exklusives umgerechnet. Optional können Kalenderarten gefiltert werden; Einträge mit vorangestelltem `-` schließen eine Art aus, eine reine Ausschlussliste behält alle übrigen Arten einschließlich Terminen ohne Art. Lokale eigene Kalendertermine werden separat gespeichert.
 
 Profil-Hooks können einzelne Kalenderdatensätze sowie strukturierte Sensor-/JSON-Payloads aufbereiten.
+
+## Nachrichten
+
+Das Modul ruft `nachrichten.php` mit `a=headers` und `getType=visibleOnly` ab. Die Antwort enthält die Unterhaltungen AES-verschlüsselt im Feld `rows`; entschlüsselt wird mit dem Sitzungsschlüssel aus dem gemeinsamen RSA/AES-Handshake. Liefert das Portal statt JSON eine Anmeldeseite, wird einmal neu angemeldet und erneut abgerufen.
+
+- `parser.py` enthält die reine Logik ohne Home-Assistant-Abhängigkeiten: Zeilen in kompakte Zusammenfassungen umwandeln und neu ungelesene Unterhaltungen erkennen. Die großen Empfängerlisten (`empf`, `WeitereEmpfaenger`) werden dabei verworfen.
+- Der Coordinator vergleicht den Ungelesen-Status je Unterhaltung mit dem gespeicherten Stand des vorherigen Abrufs (`.storage/sph_nachrichten_<entry_id>`). Ohne gespeicherten Stand werden keine Events ausgelöst.
+- Beim Einrichten des Eintrags wird nur der gespeicherte Stand geladen. Der erste Abruf läuft über `async_at_started` erst, wenn Home Assistant vollständig gestartet ist: Automationen hängen ihre Trigger erst dann ein, frühere Events gingen verloren, während der gespeicherte Stand bereits fortgeschrieben wäre.
+- Neue Nachrichten lösen je Unterhaltung das Bus-Event `sph_neue_nachricht` und je Abruf einmal die Event-Entität aus. Mehrere Entity-Events im selben Moment würden zu einer Zustandsänderung verschmelzen. Absender und Betreff der Event-Entität sind über `_unrecorded_attributes` vom Recorder ausgeschlossen.
+- Das Modul ist opt-in (`DEFAULT_MODULE_NACHRICHTEN_ENABLED = False`), auch für bestehende Einträge.
+- Der WebSocket-Befehl `sph/nachrichten` liefert der Karte die zwischengespeicherte Liste, ohne Betreff und Absender in Sensorattribute zu schreiben.
+- Das Abrufintervall ist getrennt vom allgemeinen Aktualisierungsintervall konfigurierbar, weil jede Antwort die vollständigen Empfängerlisten enthält und entsprechend groß ist.
+- Beim Deaktivieren des Moduls oder Entfernen des Integrationseintrags wird der gespeicherte Stand gelöscht.
+
+Das Modul arbeitet nur lesend. `a=read` wird nicht aufgerufen, da das Öffnen einer Unterhaltung sie im Portal voraussichtlich als gelesen markiert.
 
 ## Lovelace-Ressourcen
 
@@ -354,6 +400,7 @@ Aktuelle Karten:
 - `sph-lerngruppen-card`
 - `sph-kalender-card`
 - `sph-vertretungsplan-card`
+- `sph-nachrichten-card`
 
 ## Robustheit
 
@@ -375,6 +422,10 @@ Die Tests decken unter anderem ab:
 - Vertretungsquellen-Priorität,
 - internen SPH-Vertretungsadapter,
 - Vertretungsplan-Normalisierung und JSON-Payload,
+- Ausschluss von Kalenderarten,
 - Kursnormalisierung,
+- Zusammenführung von Co-Teaching,
 - serverseitige Vertretungsanwendung,
-- Lovelace-Ressourcenregistrierung.
+- Ableitung des persönlichen Plans aus Kursen,
+- Lovelace-Ressourcenregistrierung,
+- Nachrichten-Parser, Erkennung neuer Nachrichten, Nachrichten-Client und Nachrichten-Karte.

@@ -50,6 +50,20 @@ def _event_datetime(value: str, all_day: bool, hass) -> date | datetime | None:
     return parsed
 
 
+def _ends_after_midnight(value) -> bool:
+    """Return True when an end value carries a time of day (inclusive end).
+
+    CSV entries end at 23:59 of their last day, iCal entries at 00:00 of the
+    following day. Only the first form needs one more day for the exclusive
+    end of an all-day CalendarEvent.
+    """
+    try:
+        parsed = datetime.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        return False
+    return parsed.time() != datetime.min.time()
+
+
 def _calendar_event(item: dict, hass, entry=None) -> CalendarEvent | None:
     """Convert one cached SPH event to a Home Assistant CalendarEvent."""
     if entry is not None:
@@ -62,6 +76,8 @@ def _calendar_event(item: dict, hass, entry=None) -> CalendarEvent | None:
         return None
 
     if all_day:
+        if end is not None and _ends_after_midnight(item.get("end", "")):
+            end = end + timedelta(days=1)
         if end is None or end <= start:
             end = start + timedelta(days=1)
     else:

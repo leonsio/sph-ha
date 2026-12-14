@@ -21,7 +21,7 @@ def _load_client():
     )
     source = source.replace(
         "from ...api.subjects import subject_from_course",
-        "subject_from_course = lambda course: course",
+        "subject_from_course = lambda course, *args, **kwargs: course",
     )
     source = source.replace(
         "from ...const import SPH_BASE",
