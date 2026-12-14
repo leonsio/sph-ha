@@ -107,6 +107,24 @@ class MeinUnterrichtParserTest(unittest.TestCase):
                 task = SphMeinUnterrichtClient._parse(tbody)[0]
                 self.assertIs(task["erledigt"], expected)
 
+    def test_ambiguous_or_hidden_status_is_not_completed(self):
+        cases = (
+            ('done hidden label-default', 'undone hidden', False),
+            ('done d-none label-default', 'undone hidden', False),
+            ('done label-default', 'undone', False),
+            ('done label-warning', 'undone hidden', False),
+            ('done label-default', 'undone hidden', True),
+        )
+        for done_cls, undone_cls, expected in cases:
+            with self.subTest(done=done_cls, undone=undone_cls):
+                html = f"""<table><tbody><tr><td class="homework">
+                    <span class="realHomework">Testaufgabe</span>
+                    <span class="{done_cls}"></span>
+                    <span class="{undone_cls}"></span>
+                    </td></tr></tbody></table>"""
+                tbody = BeautifulSoup(html, "html.parser").tbody
+                self.assertIs(SphMeinUnterrichtClient._parse(tbody)[0]["erledigt"], expected)
+
     def test_get_homework_accepts_pupilbox_layout(self):
         tasks = SphMeinUnterrichtClient(_Auth(self.fixture_html)).get_homework()
 

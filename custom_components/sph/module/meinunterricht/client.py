@@ -149,7 +149,7 @@ class SphMeinUnterrichtClient:
             elif "erledigt" in status or "label-default" in status_classes:
                 completed = True
             else:
-                completed = done and not undone or done
+                completed = done
 
             tasks.append(
                 {
