@@ -24,6 +24,7 @@ Alle KFG-spezifischen Laufzeitdateien liegen gemeinsam unter:
 custom_components/sph/school_profiles/kfg/
 ├── __init__.py
 ├── profile.py
+├── kollegium.py
 └── frontend/
     └── lovelace.js
 ```
@@ -68,33 +69,17 @@ Das KFG-Profil entfernt ausschließlich den Epochenmarker und löst anschließen
 
 Auch weitere Nummern wie `(epo3)` werden als Epochenmarker entfernt. Ohne aktiviertes KFG-Profil greift diese schulspezifische Bereinigung nicht.
 
-## `sensor.kfg_kollegium`
+## Kollegium / Lehrerkürzel
 
-Für die Auflösung von Lehrerkürzeln verwendet ausschließlich dieses Profil:
+Das KFG-Profil lädt das Lehrerverzeichnis direkt von der [offiziellen Kollegiumsseite](https://www.kaiserin-friedrich.de/schule/kollegium/). Eine separate Integration oder ein eigener Sensor ist nicht erforderlich.
 
-```text
-sensor.kfg_kollegium
-```
+- Beim ersten Start werden die Namen aus dem Internet geladen.
+- Alle KFG-Einträge teilen sich ein Verzeichnis, das alle 24 Stunden aktualisiert wird.
+- Bei Fehlern (auch leerer Tabelle) bleibt der letzte erfolgreiche Stand im persistenten Home-Assistant-Speicher erhalten; der Abruf wird stündlich erneut versucht.
+- Erfolgreiche Änderungen werden automatisch in den SPH-Ausgaben übernommen.
+- Ohne Cache bleiben unbekannte Kürzel unverändert; ein bereits vorhandener `sensor.kfg_kollegium` kann weiterhin als Rückfallquelle dienen.
 
-Erwartetes Attribut:
-
-```text
-lehrer
-```
-
-Beispiel:
-
-```yaml
-lehrer:
-  FRA: Franziska Beispiel
-  BÄR: Bernd Beispiel
-```
-
-Der Sensor ist **keine allgemeine Abhängigkeit von SPH-HA** und wird von keinem anderen Schul-Profil vorausgesetzt.
-
-Wenn sich `sensor.kfg_kollegium` ändert, veröffentlicht SPH-HA die betroffenen Profil-Ausgaben erneut, damit Sensoren und Kalender die aktualisierte Zuordnung übernehmen.
-
-Fehlt die Entity oder ein Kürzel, bleibt der vorhandene SPH-Wert unverändert.
+Es werden keine realen Lehrernamen mit dem Profil ausgeliefert.
 
 ## Vertretungsarten
 

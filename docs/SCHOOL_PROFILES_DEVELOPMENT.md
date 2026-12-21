@@ -274,6 +274,10 @@ displaySubject
 
 # Profil-eigene Home-Assistant-Entities
 
+## `async_subscribe(hass, on_change)`
+
+Ein Profil kann eigene asynchrone Datenquellen initialisieren und eine Abmeldefunktion zurückgeben. Die Integration ruft diesen Hook vor Veröffentlichung der Entities auf und meldet ihn beim erfolgreichen Entladen ab. Bei Änderungen ruft die Datenquelle `on_change()` auf, um die Profil-Ausgaben erneut zu veröffentlichen. Ohne Datenquelle gibt der Hook `None` zurück.
+
 ## `state_entities`
 
 Ein Profil kann angeben, von welchen Home-Assistant-Entities seine Transformation abhängt:

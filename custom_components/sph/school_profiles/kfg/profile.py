@@ -7,6 +7,7 @@ from typing import Any
 
 from ...api.subjects import subject_name
 from ..base import SchoolProfile
+from .kollegium import DATA_KEY, async_subscribe
 
 
 _EPOCH_MARKER = re.compile(r"\s*\(\s*epo\d+\s*\)", re.IGNORECASE)
@@ -50,26 +51,18 @@ class KFGProfile(SchoolProfile):
         """Republish KFG profile data when its teacher directory changes."""
         return (self.teacher_entity,)
 
-    def _teacher_map(self, hass) -> dict:
-        if hass is None:
-            return {}
-        state = hass.states.get(self.teacher_entity)
-        value = state.attributes.get(self.teacher_attribute, {}) if state else {}
-        return value if isinstance(value, dict) else {}
+    async def async_subscribe(self, hass, on_change):
+        """Start the shared online teacher directory for this entry."""
+        return await async_subscribe(hass, on_change)
 
-    def resolve_teacher(self, value: Any, hass=None) -> Any:
-        """Resolve KFG teacher abbreviations via sensor.kfg_kollegium."""
-        if not isinstance(value, str) or not value.strip():
-            return value
-        raw = value.strip()
-        wanted = raw.casefold()
-        mapping = self._teacher_map(hass)
-        key = next(
-            (candidate for candidate in mapping if str(candidate).strip().casefold() == wanted),
-            None,
-        )
-        resolved = mapping.get(key) if key is not None else raw
-        return resolved if isinstance(resolved, str) and resolved.strip() else raw
+    def teacher_map(self, hass) -> dict:
+        if hass is not None:
+            directory = getattr(hass, "data", {}).get(DATA_KEY)
+            if directory is not None and directory.mapping:
+                return directory.mapping
+        # Preserve compatibility with an existing legacy sensor when no
+        # website data (live or cached) is available yet.
+        return super().teacher_map(hass)
 
     def resolve_subject(self, value: Any) -> Any:
         """Normalize KFG epoch markers and expand the remaining subject code."""

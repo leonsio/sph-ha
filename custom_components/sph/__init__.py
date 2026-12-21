@@ -328,15 +328,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     }
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = entry_data
 
-    if profile.state_entities:
-        def _profile_source_changed(_event) -> None:
-            for coordinator in (timetable, calendar, meinunterricht, lerngruppen, vertretung):
-                current = coordinator.data
-                if current is None:
-                    current = getattr(coordinator, "last_successful_data", None)
-                if current is not None:
-                    coordinator.async_set_updated_data(current)
+    def _profile_source_changed(_event=None) -> None:
+        for coordinator in (timetable, calendar, meinunterricht, lerngruppen, vertretung):
+            current = coordinator.data
+            if current is None:
+                current = getattr(coordinator, "last_successful_data", None)
+            if current is not None:
+                coordinator.async_set_updated_data(current)
 
+    entry_data["school_profile_data_unsub"] = await profile.async_subscribe(
+        hass, _profile_source_changed
+    )
+
+    if profile.state_entities:
         entry_data["school_profile_unsub"] = async_track_state_change_event(
             hass,
             list(profile.state_entities),
@@ -386,6 +390,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
+        profile_data_unsub = data.get("school_profile_data_unsub")
+        if profile_data_unsub is not None:
+            profile_data_unsub()
         hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
     return unloaded
 

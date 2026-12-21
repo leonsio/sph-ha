@@ -68,6 +68,10 @@ class SchoolProfile:
         """Return profile-owned HA entities whose changes republish outputs."""
         return (self.teacher_entity,) if self.teacher_entity else ()
 
+    async def async_subscribe(self, hass, on_change):
+        """Initialize optional profile-owned data and return an unsubscribe callback."""
+        return None
+
     def teacher_map(self, hass) -> dict:
         """Return the profile's teacher directory from ``teacher_entity``."""
         if hass is None or not self.teacher_entity:
