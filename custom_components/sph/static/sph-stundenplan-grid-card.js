@@ -1,4 +1,4 @@
-import { schoolCard, visibleSchoolBadges, schoolNow, selectSchoolWeek, schoolHeading, schoolBadges, schoolClasses, schoolStyles } from "./school-profile.js?v=0.6.0";
+import { assignExamSubjects, schoolCard, visibleSchoolBadges, schoolNow, selectSchoolWeek, schoolHeading, schoolBadges, schoolClasses, schoolStyles } from "./school-profile.js?v=0.6.0-exam1";
 import { substitutionLesson } from "./substitution-adapter.js?v=0.6.0";
 class SphStundenplanGridCard extends HTMLElement {
   static schoolWeekView = true;
@@ -116,24 +116,19 @@ class SphStundenplanGridCard extends HTMLElement {
     const entity = states.find(state => this._norm(state.attributes?.kind_kürzel || state.attributes?.kind) === wanted) || states[0];
     const events = entity?.attributes?.termine;
     if (!Array.isArray(events)) return [];
-    return events.filter(event => ["arbeiten", "klausuren"].includes(this._norm(event.art)));
+    return assignExamSubjects(events.filter(event => ["arbeiten", "klausuren"].includes(this._norm(event.art))), attrs);
   }
 
   _calendarEventsForLesson(events, date, lesson) {
     return events.filter(event => {
       if (!this._eventOnDate(event, date)) return false;
-      const summary = this._norm(event.summary);
-      const subjects = [lesson.subject, lesson.fach].filter(Boolean).map(value => this._norm(value));
-      const subjectMatch = subjects.some(subject => subject && (summary.includes(subject) || this._subjectWordsMatch(summary, subject)));
-      if (subjectMatch) return true;
+      if (event.examSubjects.size) {
+        return [lesson.subject, lesson.fach].some(value => event.examSubjects.has(this._norm(value)));
+      }
+      // Only use time overlap when the title identifies no known subject.
       if (event.all_day || !lesson.start || !lesson.end) return false;
       return this._eventOverlapsLesson(event, lesson);
     });
-  }
-
-  _subjectWordsMatch(summary, subject) {
-    const words = String(subject).split(/\s+/).map(word => this._norm(word)).filter(word => word.length >= 2);
-    return words.length > 0 && words.every(word => summary.includes(word));
   }
 
   _eventOnDate(event, date) {
