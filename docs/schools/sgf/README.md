@@ -1,6 +1,6 @@
 # Schul-Profil `sgf`
 
-Das Profil **Stadtgymnasium Frankfurt** löst die Lehrerkürzel in die vollständigen Namen auf.
+Das Profil **Stadtgymnasium Frankfurt** löst Lehrerkürzel und schulspezifische Fachkürzel auf.
 
 ## Aktivierung
 
@@ -35,7 +35,20 @@ template:
 
 Änderungen an dieser Entity lösen eine erneute Veröffentlichung der profilierten SPH-Daten aus.
 
-Das Profil verändert keine Fachkürzel, Stundenplanquelle oder schulischen Sonderregeln.
+## Fachkürzel
+
+| SPH-Kürzel | Anzeige |
+|---|---|
+| `KL` | Klassenlehrer |
+| `SPA` | Spanisch |
+| `SPO` | Sport |
+| `ETHI` | Ethik |
+| `POWI` | Politik und Wirtschaft |
+| `DAZ` | Deutsch als Zweitsprache |
+| `GEO` | Geographie |
+| `LRS` | Lese-Rechtschreibe-Schwäche |
+
+Die Fachkürzel werden unabhängig von Groß- und Kleinschreibung aufgelöst. Nicht aufgeführte Kürzel, Stundenplanquelle und sonstige schulische Regeln bleiben unverändert.
 
 ## Entwickler
 

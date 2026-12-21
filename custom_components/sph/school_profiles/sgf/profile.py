@@ -83,7 +83,7 @@ def fetch_teacher_directory() -> dict[str, str]:
 
 
 class SGFProfile(SchoolProfile):
-    """Resolve the school's published teacher abbreviations."""
+    """Resolve the school's published teacher and subject abbreviations."""
 
     id = "sgf"
     name = "Stadtgymnasium Frankfurt"
@@ -92,6 +92,19 @@ class SGFProfile(SchoolProfile):
     teacher_entity = "sensor.sgf_kollegium"
     teacher_attribute = "lehrer"
     description_teacher_labels = ("lehrer", "lehrkraft", "verantwortlich")
+
+    subject_names = {
+        "KL": "Klassenlehrer",
+        "SPA": "Spanisch",
+        "SPO": "Sport",
+        "ETHI": "Ethik",
+        "POWI": "Politik und Wirtschaft",
+        "DAZ": "Deutsch als Zweitsprache",
+        "GEO": "Geographie",
+        "LRS": "Lese-Rechtschreibe-Schwäche",
+        # The core already expands LRS before the profile sees timetable data.
+        "Lese-Rechtschreib-Schwäche": "Lese-Rechtschreibe-Schwäche",
+    }
 
     async def async_initialize(self, hass) -> None:
         """Load the directory once per HA runtime, shared between children."""

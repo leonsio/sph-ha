@@ -367,6 +367,45 @@ class SGFProfileTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(self.profile.state_entities, ("sensor.sgf_kollegium",))
 
+    def test_sgf_subject_abbreviations(self):
+        expected = {
+            "KL": "Klassenlehrer",
+            "SPA": "Spanisch",
+            "SPO": "Sport",
+            "ETHI": "Ethik",
+            "POWI": "Politik und Wirtschaft",
+            "DAZ": "Deutsch als Zweitsprache",
+            "GEO": "Geographie",
+            "LRS": "Lese-Rechtschreibe-Schwäche",
+        }
+        for code, name in expected.items():
+            with self.subTest(code=code):
+                self.assertEqual(self.profile.resolve_subject(code), name)
+                self.assertEqual(self.profile.resolve_subject(" " + code.lower() + " "), name)
+                self.assertEqual(
+                    self.profile.transform_timetable_display({"subject": code})["subject"],
+                    name,
+                )
+                self.assertEqual(
+                    self.profile.transform_data({"fach": code, "fach_lang": code}),
+                    {"fach": name, "fach_lang": name},
+                )
+        self.assertEqual(self.profile.resolve_subject("XYZ"), "XYZ")
+        self.assertEqual(SchoolProfile().resolve_subject("SPA"), "SPA")
+
+    def test_sgf_preserves_raw_timetable_code_and_expands_core_lrs_name(self):
+        lesson = {"subject": "LRS", "fach": "Lese-Rechtschreib-Schwäche"}
+        payload = {"eigener_plan": [[lesson]], "eigener_grundplan": [[lesson]]}
+        result = self.profile.transform_timetable_payload(payload)
+        self.assertEqual(result["eigener_plan"][0][0], {
+            "subject": "LRS", "fach": "Lese-Rechtschreibe-Schwäche",
+        })
+        self.assertEqual(result["eigener_grundplan"], payload["eigener_grundplan"])
+        self.assertEqual(
+            self.profile.transform_substitution_payload({"fach_lang": "LRS"})["fach_lang"],
+            "Lese-Rechtschreibe-Schwäche",
+        )
+
     def test_parser(self):
         module = sys.modules[self.module_name]
         self.assertEqual(module.parse_teacher_directory(SGF_DIRECTORY_HTML), {
