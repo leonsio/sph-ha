@@ -42,6 +42,7 @@ Vorhandene Profile:
 |---|---|
 | `kfg` | Kaiserin-Friedrich-Gymnasium Bad Homburg |
 | `viko` | Viktoriaschule Darmstadt |
+| `sgf` | Stadtgymnasium Frankfurt |
 
 ## Pro Kind
 
@@ -136,6 +137,12 @@ Das Profil `viko` enthält die Besonderheiten der Viktoriaschule Darmstadt. Dazu
 `sensor.viko_kollegium` gehört ausschließlich zum Viko-Profil und ist keine allgemeine Voraussetzung für SPH-HA.
 
 Weitere Details: [Viko-Profil](schools/viko/README.md)
+
+## SGF
+
+Das Profil `sgf` lädt die Lehrerkürzel des Stadtgymnasiums Frankfurt beim ersten Start aus der Schulwebsite und löst sie ohne zusätzliche Entity auf. Optional kann `sensor.sgf_kollegium` das Verzeichnis ergänzen oder aktualisieren.
+
+Weitere Details: [SGF-Profil](schools/sgf/README.md)
 
 ## Eigene Profile entwickeln
 

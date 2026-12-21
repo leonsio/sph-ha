@@ -47,6 +47,9 @@ class SchoolProfile:
     )
     subject_fields = frozenset({"fach", "fach_lang", "displaySubject"})
 
+    async def async_initialize(self, hass) -> None:
+        """Optionally load profile data before integration setup."""
+
     def metadata(self) -> dict[str, Any]:
         """Return profile-owned metadata used by configuration and other components."""
         return {
