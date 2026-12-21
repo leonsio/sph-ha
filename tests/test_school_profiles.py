@@ -3,8 +3,10 @@
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
+import asyncio
 import sys
 import unittest
+from unittest.mock import patch, Mock
 
 ROOT = Path(__file__).resolve().parents[1]
 SPH_DIR = ROOT / "custom_components" / "sph"
@@ -58,6 +60,10 @@ class _States(dict):
 class _Hass:
     def __init__(self, states=None):
         self.states = _States(states or {})
+        self.data = {}
+
+    async def async_add_executor_job(self, func):
+        return await asyncio.to_thread(func)
 
 
 class SchoolProfileDiscoveryTest(unittest.TestCase):
@@ -333,6 +339,109 @@ class VikoProfileTest(unittest.TestCase):
         self.assertEqual(result["eigener_plan"][0][0]["teacher"], "Anna Beispiel")
         self.assertEqual(result["eigener_plan"][0][0]["fach"], "Deutsch")
         self.assertEqual(result["eigener_grundplan"], payload["eigener_grundplan"])
+
+
+# Synthetic names in the same markup as the public accordion.
+SGF_DIRECTORY_HTML = """
+<span class="uael-question-example uael-question-span">Beispiel, Anna (Ab)</span>
+<span class="uael-question-span">Müller Dr., <strong>Erik</strong> (Mül)</span>
+<span class="uael-question-span">Muster, Jule (JM)</span>
+<span class="uael-question-span">Ungültiges Feld</span>
+<p>Andere, Person (XYZ)</p>
+"""
+
+
+class SGFProfileTest(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.profile = REGISTRY.available_school_profiles()["sgf"]
+        self.module_name = type(self.profile).__module__
+
+    def test_discovery_and_configuration(self):
+        self.assertIn(
+            {"value": "sgf", "label": "Stadtgymnasium Frankfurt"},
+            REGISTRY.school_profile_options(),
+        )
+        self.assertEqual(
+            dict(REGISTRY.school_profile_frontend_paths())["sgf"],
+            PROFILE_DIR / "sgf" / "frontend",
+        )
+        self.assertEqual(self.profile.state_entities, ("sensor.sgf_kollegium",))
+
+    def test_parser(self):
+        module = sys.modules[self.module_name]
+        self.assertEqual(module.parse_teacher_directory(SGF_DIRECTORY_HTML), {
+            "ab": "Anna Beispiel", "mül": "Dr. Erik Müller", "jm": "Jule Muster",
+        })
+        duplicate = '<span class="uael-question-span">Andere, Person (AB)</span>'
+        self.assertNotIn("ab", module.parse_teacher_directory(SGF_DIRECTORY_HTML + duplicate))
+
+    async def test_first_start_fetches_once_for_multiple_children(self):
+        hass = _Hass()
+        response = Mock(text=SGF_DIRECTORY_HTML)
+        self.assertEqual(self.profile.resolve_teacher("AB", hass), "AB")
+        with patch(self.module_name + ".requests.get", return_value=response) as get:
+            await asyncio.gather(
+                self.profile.async_initialize(hass),
+                self.profile.async_initialize(hass),
+            )
+            await self.profile.async_initialize(hass)
+            get.assert_called_once_with(
+                "https://stadtgymnasium-frankfurt.de/kollegium/", timeout=(5, 10)
+            )
+            response.raise_for_status.assert_called_once()
+            self.assertEqual(response.encoding, "utf-8")
+        self.assertEqual(self.profile.resolve_teacher("mÜL", hass), "Dr. Erik Müller")
+        self.assertEqual(self.profile.resolve_teachers("AB, JM, X", hass),
+                         "Anna Beispiel, Jule Muster, X")
+        self.assertEqual(self.profile.resolve_teacher("AB", _Hass()), "AB")
+
+    async def test_failure_retains_codes_and_retries_on_reload(self):
+        hass = _Hass()
+        module = sys.modules[self.module_name]
+        response = Mock(text=SGF_DIRECTORY_HTML)
+        with patch(self.module_name + ".requests.get", side_effect=[
+            module.requests.Timeout("timeout"), Mock(text="<html></html>"), response
+        ]) as get:
+            with self.assertLogs(self.module_name, level="WARNING"):
+                await self.profile.async_initialize(hass)
+                await self.profile.async_initialize(hass)
+            self.assertEqual(self.profile.resolve_teacher("AB", hass), "AB")
+            await self.profile.async_initialize(hass)
+            self.assertEqual(get.call_count, 3)
+        self.assertEqual(self.profile.resolve_teacher("AB", hass), "Anna Beispiel")
+
+    async def test_optional_local_directory_overrides_case_insensitively(self):
+        hass = _Hass({
+            "sensor.sgf_kollegium": _State({
+                "lehrer": {" AB ": "Anna Test", "NEU": "Erik Muster", "MÜL": ""}
+            })
+        })
+        with patch(self.module_name + ".requests.get", return_value=Mock(text=SGF_DIRECTORY_HTML)):
+            await self.profile.async_initialize(hass)
+        self.assertEqual(self.profile.resolve_teacher("ab", hass), "Anna Test")
+        self.assertEqual(self.profile.resolve_teacher("NEU", hass), "Erik Muster")
+        self.assertEqual(self.profile.resolve_teacher("Mül", hass), "Dr. Erik Müller")
+
+    async def test_published_data_and_description(self):
+        hass = _Hass()
+        with patch(self.module_name + ".requests.get", return_value=Mock(text=SGF_DIRECTORY_HTML)):
+            await self.profile.async_initialize(hass)
+        lesson = {"teacher": "JM", "fach": "D"}
+        payload = {"eigener_plan": [[lesson]], "eigener_grundplan": [[lesson]]}
+        result = self.profile.transform_timetable_payload(payload, hass)
+        self.assertEqual(result["school_profile"], "sgf")
+        self.assertEqual(result["eigener_plan"][0][0]["teacher"], "Jule Muster")
+        self.assertEqual(result["eigener_grundplan"], payload["eigener_grundplan"])
+        self.assertEqual(payload["eigener_plan"][0][0]["teacher"], "JM")
+        self.assertEqual(
+            self.profile.transform_calendar_item({"description": "Lehrer: AB, JM"}, hass),
+            {"description": "Lehrer: Anna Beispiel, Jule Muster"},
+        )
+        self.assertEqual(
+            self.profile.transform_substitution_payload({"vertreter": "Mül"}, hass)["vertreter"],
+            "Dr. Erik Müller",
+        )
+        self.assertEqual(self.profile.resolve_subject("D"), "D")
 
 
 if __name__ == "__main__":

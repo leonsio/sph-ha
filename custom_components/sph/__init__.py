@@ -259,6 +259,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from .module.stundenplan.movable_holidays import SphMovableHolidaysCoordinator
     from .module.vertretung.coordinator import SphVertretungCoordinator
 
+    profile = get_school_profile(entry)
+    await profile.async_initialize(hass)
+
     auth = SphAuthClient(
         entry.data[CONF_SCHOOL_ID],
         entry.data[CONF_USERNAME],
@@ -312,7 +315,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if nachrichten.enabled:
         await nachrichten.async_load_store()
 
-    profile = get_school_profile(entry)
     entry_data = {
         "auth": auth,
         "timetable": timetable,

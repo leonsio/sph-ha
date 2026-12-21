@@ -198,6 +198,15 @@ Ein Profil soll nicht:
 
 Grundregel: **Was für mehrere Schulen sinnvoll ist, gehört in den Core. Was nur eine Schule benötigt, gehört in ihren Profilordner.**
 
+## `async_initialize(hass)`
+
+Optionaler asynchroner Initialisierungshook, der nur für das gewählte Profil
+vor dem Aufbau der SPH-Koordinatoren aufgerufen wird. Die Basisklasse tut
+nichts. Profile können hier externe Daten abrufen und gemeinsam pro
+Home-Assistant-Laufzeit cachen. Blockierende HTTP-Anfragen müssen außerhalb
+des Event-Loops laufen. Fehler einer optionalen Quelle sollen die Einrichtung
+der Integration nicht verhindern. Schulspezifische Quellen bleiben im Profil.
+
 ## `subject_names`
 
 Exakte schulspezifische Fachzuordnung:
