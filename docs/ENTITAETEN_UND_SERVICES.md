@@ -179,7 +179,8 @@ Gesamtzahl der Einträge in den aktuell veröffentlichten Plantagen.
 | `morgen` | Einträge für morgen |
 | `anzahl_heute`, `anzahl_morgen` | Anzahl der Einträge |
 | `entfaelle_heute`, `entfaelle_morgen` | Zahl erkannter Entfälle |
-| `hinweise` | zusammengefasste Hinweise der veröffentlichten Tage (ohne die Liste „Betroffene Lehrende“) |
+| `hinweise` | zusammengefasste Hinweise der veröffentlichten Tage (ohne die Liste „Betroffene Lehrende“), weiterhin als Liste von Texten |
+| `hinweise_details` | zusätzliche Liste mit `betreff` und `nachricht` je Hinweis, sowohl im Sensor (zusammengefasst) als auch unter `tage[]`; ohne Betreff ist `betreff` leer |
 | `aktualisiert` | vom SPH gelieferter Aktualisierungsstand |
 | `wird_aktualisiert` | Kennzeichnung eines laufenden Portalupdates |
 | `geplante_tage` | Datumswerte der veröffentlichten Plantage |

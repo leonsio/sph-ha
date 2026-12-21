@@ -134,3 +134,14 @@ test("Vertretungsplan card can select sensor by child shortcut", () => {
   const { html } = buildCard({ child: "Mk" }, states);
   assert.match(html, /26\.08\.2026/);
 });
+
+test("Vertretungsplan displays subjects, including notice-only days", () => {
+  const withNotes = structuredClone(states);
+  const day = withNotes["sensor.vertretungsplan_maxim_mk"].attributes.tage[1];
+  day.hinweise = ["4-12 Std."];
+  day.hinweise_details = [{ betreff: "Unterrichtsfrei", nachricht: "4-12 Std." }];
+  const { html } = buildCard({ child: "Mk", hide_empty: true }, withNotes);
+  assert.match(html, /27\.08\.2026/);
+  assert.match(html, /<strong>Unterrichtsfrei<\/strong>: 4-12 Std\./);
+  assert.match(html, /Der Schulhof ist gesperrt\./);
+});

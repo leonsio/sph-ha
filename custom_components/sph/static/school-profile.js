@@ -290,7 +290,7 @@ export class SchoolContext {
       ? attributes.tage.find(item => String(item?.datum || "") === wanted)
       : null;
     if (day && Array.isArray(day.hinweise)) {
-      return [...new Set(day.hinweise.map(value => String(value).trim()).filter(Boolean))];
+      return [...new Set(dayNews(day))];
     }
 
     const target = {day:date.getDate(),month:date.getMonth()+1,weekday:date.getDay()};
@@ -317,6 +317,16 @@ export class SchoolContext {
   _newsHtml(values) {
     return `<div class="news"><div class="news-title">Nachricht des Tages</div>${values.map(x=>`<div>${escapeHtml(x)}</div>`).join("")}</div>`;
   }
+}
+
+// Preserve support for sensors that only expose the original plain-text notices.
+export function dayNews(day) {
+  if (Array.isArray(day?.hinweise_details) && day.hinweise_details.length) {
+    return day.hinweise_details.map(note =>
+      [note.betreff, note.nachricht].map(value => String(value ?? "").trim()).filter(Boolean).join(": ")
+    ).filter(Boolean);
+  }
+  return Array.isArray(day?.hinweise) ? day.hinweise.map(value => String(value).trim()).filter(Boolean) : [];
 }
 
 export const schoolDays = (card, days, week) => card._school ? (days || []).map(day => filterDay(day, week, card._school.profile)) : days;

@@ -53,7 +53,7 @@ class SphVertretungsplanCard extends HTMLElement {
       }));
     }
     if (this.config.hide_empty) {
-      days = days.filter((day) => (day.eintraege || []).length > 0);
+      days = days.filter((day) => (day.eintraege || []).length > 0 || this._notes(day).length > 0);
     }
     const limit = Number(this.config.days);
     if (Number.isFinite(limit) && limit > 0) days = days.slice(0, limit);
@@ -85,14 +85,21 @@ class SphVertretungsplanCard extends HTMLElement {
     this.shadowRoot.innerHTML = `<style>${this._styles()}</style><ha-card${header}><div class="content">${body}${this._renderFooter(attrs)}</div></ha-card>`;
   }
 
+  _notes(day) {
+    if (Array.isArray(day.hinweise_details) && day.hinweise_details.length) {
+      return day.hinweise_details;
+    }
+    return (day.hinweise || []).map((nachricht) => ({ nachricht }));
+  }
+
   _renderDay(day) {
     const entries = day.eintraege || [];
     const badges = [];
     if (day.relativ) badges.push(`<span class="badge rel">${this._escape(day.relativ)}</span>`);
     if (day.woche) badges.push(`<span class="badge week">${this._escape(day.woche)}</span>`);
 
-    const notes = (day.hinweise || [])
-      .map((note) => `<div class="note">${this._escape(note)}</div>`)
+    const notes = this._notes(day)
+      .map(({ betreff, nachricht }) => `<div class="note">${betreff ? `<strong>${this._escape(betreff)}</strong>: ` : ""}${this._escape(nachricht)}</div>`)
       .join("");
 
     const rows = entries.length

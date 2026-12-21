@@ -103,7 +103,8 @@ class VertretungJsonPayloadTest(unittest.TestCase):
                                 "stunden": [3],
                             }
                         ],
-                        "hinweise": [],
+                        "hinweise": ["4-12 Std."],
+                        "hinweise_details": [{"betreff": "Unterrichtsfrei", "nachricht": "4-12 Std."}],
                         "anzahl": 1,
                     },
                 ],
@@ -132,6 +133,12 @@ class VertretungJsonPayloadTest(unittest.TestCase):
         self.assertEqual(decoded["tage"][0]["eintraege"][0]["art_lang"], "Entfall")
         self.assertEqual(decoded["aktualisiert"], "2026-08-26T07:12:44")
         self.assertEqual(decoded["attribution"], "Schulportal Hessen")
+        self.assertEqual(decoded["hinweise"], ["Hinweis", "4-12 Std."])
+        self.assertEqual(decoded["hinweise_details"], [
+            {"betreff": "", "nachricht": "Hinweis"},
+            {"betreff": "Unterrichtsfrei", "nachricht": "4-12 Std."},
+        ])
+        self.assertEqual(decoded["tage"][1]["hinweise_details"], decoded["hinweise_details"][1:])
 
 
 if __name__ == "__main__":

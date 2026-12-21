@@ -72,6 +72,29 @@ class VertretungParserTest(unittest.TestCase):
         self.assertTrue(tomorrow["eintraege"][0]["entfall"])
         self.assertEqual(data["tage"][2]["anzahl"], 0)
 
+    def test_notice_subjects_and_legacy_messages(self):
+        html = """
+        <div id="tag22_12_2026">
+          <table class="infos"><tbody>
+            <tr class="subheader"><td><b>Unterrichtsfrei</b></td></tr>
+            <tr><td>4-12 Std.<hr/>7-12 Std.</td></tr>
+            <tr class="subheader"><td>Betroffene Lehrende</td></tr>
+            <tr><td>ABC</td></tr>
+            <tr class="subheader"><td>Allgemein</td></tr>
+            <tr><td>Hinweis</td></tr>
+          </tbody></table>
+          <table class="infos"><tbody><tr><td>Ohne Betreff</td></tr></tbody></table>
+        </div>
+        """
+        day = SphVertretungClient._parse_page(BeautifulSoup(html, "html.parser"))["tage"][0]
+        self.assertEqual(day["hinweise"], ["4-12 Std.", "7-12 Std.", "Hinweis", "Ohne Betreff"])
+        self.assertEqual(day["hinweise_details"], [
+            {"betreff": "Unterrichtsfrei", "nachricht": "4-12 Std."},
+            {"betreff": "Unterrichtsfrei", "nachricht": "7-12 Std."},
+            {"betreff": "Allgemein", "nachricht": "Hinweis"},
+            {"betreff": "", "nachricht": "Ohne Betreff"},
+        ])
+
     def test_art_and_lesson_normalization(self):
         resolve = SphVertretungClient._art_long
         self.assertEqual(resolve("Betr"), "Betreuung")
