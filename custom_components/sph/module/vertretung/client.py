@@ -164,6 +164,7 @@ class SphVertretungClient:
         if table is not None and table.select_one(".alert.alert-warning") is None:
             entries = cls._parse_table(table)
 
+        news = cls._parse_news_details(panel)
         return {
             "datum": plan_date.isoformat(),
             "datum_de": plan_date.strftime("%d.%m.%Y"),
@@ -173,7 +174,8 @@ class SphVertretungClient:
             "eintraege": entries,
             "anzahl": len(entries),
             "entfaelle": sum(1 for entry in entries if entry.get("entfall")),
-            "hinweise": cls._parse_news(panel),
+            "hinweise": [note["nachricht"] for note in news],
+            "hinweise_details": news,
         }
 
     @classmethod
@@ -249,21 +251,27 @@ class SphVertretungClient:
             return sorted(set(numbers))
         return list(range(start, end + 1))
 
+    @classmethod
+    def _parse_news(cls, panel) -> list[str]:
+        """Keep the original plain-text notice list for existing consumers."""
+        return [note["nachricht"] for note in cls._parse_news_details(panel)]
+
     @staticmethod
-    def _parse_news(panel) -> list[str]:
+    def _parse_news_details(panel) -> list[dict[str, str]]:
         notes = []
-        section = ""
-        for cell in panel.select(".infos > tbody > tr > td"):
-            if "subheader" in " ".join(cell.parent.get("class", [])):
-                section = cell.get_text(" ", strip=True).casefold()
-                continue
-            if section in NON_NEWS_SECTIONS:
-                continue
-            for chunk in re.split(r"<hr[^>]*>", cell.decode_contents()):
-                text = BeautifulSoup(chunk, "html.parser").get_text(" ", strip=True)
-                text = re.sub(r"\s+", " ", text).strip()
-                if text:
-                    notes.append(text)
+        for table in panel.select("table.infos"):
+            subject = ""
+            for cell in table.select("tbody > tr > td"):
+                if "subheader" in cell.parent.get("class", []):
+                    subject = cell.get_text(" ", strip=True)
+                    continue
+                if subject.casefold() in NON_NEWS_SECTIONS:
+                    continue
+                for chunk in re.split(r"<hr[^>]*>", cell.decode_contents(), flags=re.IGNORECASE):
+                    text = BeautifulSoup(chunk, "html.parser").get_text(" ", strip=True)
+                    text = re.sub(r"\s+", " ", text).strip()
+                    if text:
+                        notes.append({"betreff": subject, "nachricht": text})
         return notes
 
     @staticmethod

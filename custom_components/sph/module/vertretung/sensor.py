@@ -20,6 +20,14 @@ def enrich_entries(entries):
     ]
 
 
+def news_details(day):
+    """Provide structured notices, including legacy data without a subject."""
+    return day.get("hinweise_details") or [
+        {"betreff": "", "nachricht": note}
+        for note in day.get("hinweise", [])
+    ]
+
+
 def vertretung_payload(coordinator, timetable_coordinator, entry) -> dict:
     """Build the complete substitution-plan payload for normal and JSON sensors."""
     data = coordinator.data or coordinator.last_successful_data or {}
@@ -36,7 +44,7 @@ def vertretung_payload(coordinator, timetable_coordinator, entry) -> dict:
         "kind_kürzel": entry.data.get(CONF_CHILD_SHORTCUT, ""),
         "klasse": timetable_data.get("klasse", ""),
         "tage": [
-            dict(day, eintraege=enrich_entries(day.get("eintraege")))
+            dict(day, eintraege=enrich_entries(day.get("eintraege")), hinweise_details=news_details(day))
             for day in days
         ],
         "heute": heute,
@@ -46,6 +54,7 @@ def vertretung_payload(coordinator, timetable_coordinator, entry) -> dict:
         "entfaelle_heute": sum(1 for item in heute if item.get("entfall")),
         "entfaelle_morgen": sum(1 for item in morgen if item.get("entfall")),
         "hinweise": [note for day in days for note in day.get("hinweise", [])],
+        "hinweise_details": [note for day in days for note in news_details(day)],
         "aktualisiert": data.get("aktualisiert"),
         "wird_aktualisiert": bool(data.get("wird_aktualisiert")),
         "geplante_tage": [day.get("datum") for day in days],

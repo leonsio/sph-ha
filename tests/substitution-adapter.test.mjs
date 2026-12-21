@@ -246,3 +246,15 @@ test("school profiles can define their own preferred class source", () => {
   assert.equal(result.changeLabel, "Raumänderung");
   assert.notEqual(result.substitutionSource, "sph");
 });
+
+test("generic and school-profile cards render notice subjects", () => {
+  const hass = makeHass();
+  const day = hass.states["sensor.vertretungsplan_maxim_mk"].attributes.tage[0];
+  day.hinweise = ["4-12 Std."];
+  day.hinweise_details = [{ betreff: "Unterrichtsfrei", nachricht: "4-12 Std." }];
+  const generic = makeCard(hass);
+  assert.match(substitutionNews(generic, date), /Unterrichtsfrei: 4-12 Std\./);
+  const profiled = makeCard(hass, { vertretungsplan_sensor: "sensor.vertretungsplan_maxim_mk" });
+  profiled._school = new SchoolContext(kfg, profiled);
+  assert.match(substitutionNews(profiled, date), /Unterrichtsfrei: 4-12 Std\./);
+});

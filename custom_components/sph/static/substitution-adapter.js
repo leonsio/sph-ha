@@ -1,4 +1,4 @@
-import { escapeHtml, schoolLesson, schoolNews, schoolTeacher } from "./school-profile.js?v=0.6.0";
+import { dayNews, escapeHtml, schoolLesson, schoolNews, schoolTeacher } from "./school-profile.js?v=0.6.0";
 
 const norm = value => String(value ?? "")
   .trim()
@@ -168,7 +168,7 @@ function internalNews(card, date) {
   const state = sphSubstitutionState(card, card?._hass);
   if (!state || !date) return [];
   const day = (state.attributes?.tage || []).find(item => String(item?.datum || "") === dateKey(date));
-  return Array.isArray(day?.hinweise) ? day.hinweise.map(value => String(value).trim()).filter(Boolean) : [];
+  return dayNews(day);
 }
 
 export function substitutionNews(card, date) {
