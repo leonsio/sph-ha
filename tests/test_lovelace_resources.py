@@ -19,14 +19,24 @@ class LovelaceResourceTest(unittest.TestCase):
             or isinstance(node, ast.Assign)
             and any(
                 isinstance(target, ast.Name)
-                and target.id in ('CARD_VERSION', 'CARD_URLS')
+                and target.id == 'CARD_URLS'
                 for target in node.targets
             )
         ]
+        manifest = json.loads(
+            Path('custom_components/sph/manifest.json').read_text()
+        )
+        version = manifest['version']
+
+        async def async_get_integration(hass, domain):
+            self.assertEqual(domain, 'sph')
+            return SimpleNamespace(manifest=manifest)
+
         namespace = {
             'DOMAIN': 'sph',
             'LOVELACE_DATA': 'lovelace',
             'HomeAssistant': object,
+            'async_get_integration': async_get_integration,
         }
         exec(
             compile(
@@ -36,12 +46,6 @@ class LovelaceResourceTest(unittest.TestCase):
             ),
             namespace,
         )
-
-        manifest = json.loads(
-            Path('custom_components/sph/manifest.json').read_text()
-        )
-        version = namespace['CARD_VERSION']
-        self.assertEqual(version, manifest['version'])
 
         class Resources:
             loaded = True
