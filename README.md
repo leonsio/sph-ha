@@ -2,8 +2,6 @@
 
 Home-Assistant-Custom-Integration für Daten aus dem **Schulportal Hessen (SPH)**.
 
-Aktueller Dokumentationsstand: **Version 0.6.1**.
-
 ## Funktionen
 
 Die Integration wird pro Kind eingerichtet und umfasst sechs unabhängig aktivierbare Bereiche:
@@ -181,3 +179,7 @@ SPH-HA ist ein eigenständiges Projekt und übernimmt daraus keine offizielle Ve
 ## Hinweis
 
 Dieses Projekt ist ein unabhängiges Community-Projekt und steht nicht in offizieller Verbindung mit dem Schulportal Hessen.
+
+## Releases erstellen
+
+Unter **Actions → Publish release → Run workflow** den gewünschten Tag eingeben (z. B. `0.8.0`). Der Workflow aktualisiert die Manifest-Version, führt die Regressionstests aus und veröffentlicht den Release vom passenden Commit auf `main`. Releases nicht separat manuell taggen oder veröffentlichen, da Home Assistant die Version aus dem Manifest liest.

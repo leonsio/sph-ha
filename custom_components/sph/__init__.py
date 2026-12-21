@@ -12,6 +12,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.start import async_at_started
+from homeassistant.loader import async_get_integration
 from homeassistant.util import slugify
 
 from .api.client import SphAuthClient
@@ -37,16 +38,15 @@ from .school_profiles import get_school_profile, school_profile_frontend_paths
 _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-CARD_VERSION = "0.6.1"
 CARD_URLS = (
-    f"/api/{DOMAIN}/static/sph-stundenplan-card.js?v={CARD_VERSION}",
-    f"/api/{DOMAIN}/static/sph-stundenplan-tag-card.js?v={CARD_VERSION}",
-    f"/api/{DOMAIN}/static/sph-stundenplan-grid-card.js?v={CARD_VERSION}",
-    f"/api/{DOMAIN}/static/sph-lerngruppen-card.js?v={CARD_VERSION}",
-    f"/api/{DOMAIN}/static/sph-meinunterricht-card.js?v={CARD_VERSION}",
-    f"/api/{DOMAIN}/static/sph-kalender-card.js?v={CARD_VERSION}",
-    f"/api/{DOMAIN}/static/sph-vertretungsplan-card.js?v={CARD_VERSION}",
-    f"/api/{DOMAIN}/static/sph-nachrichten-card.js?v={CARD_VERSION}",
+    f"/api/{DOMAIN}/static/sph-stundenplan-card.js",
+    f"/api/{DOMAIN}/static/sph-stundenplan-tag-card.js",
+    f"/api/{DOMAIN}/static/sph-stundenplan-grid-card.js",
+    f"/api/{DOMAIN}/static/sph-lerngruppen-card.js",
+    f"/api/{DOMAIN}/static/sph-meinunterricht-card.js",
+    f"/api/{DOMAIN}/static/sph-kalender-card.js",
+    f"/api/{DOMAIN}/static/sph-vertretungsplan-card.js",
+    f"/api/{DOMAIN}/static/sph-nachrichten-card.js",
 )
 PLATFORMS = ["sensor", "calendar", "binary_sensor", "event"]
 
@@ -63,8 +63,10 @@ async def _register_lovelace_resources(hass: HomeAssistant) -> None:
         resources.loaded = True
 
     items = resources.async_items() or []
-    for url in CARD_URLS:
-        base_url = url.split("?", 1)[0]
+    integration = await async_get_integration(hass, DOMAIN)
+    card_version = integration.manifest["version"]
+    for base_url in CARD_URLS:
+        url = f"{base_url}?v={card_version}"
         existing = next(
             (r for r in items if r.get("url", "").split("?", 1)[0] == base_url),
             None,
