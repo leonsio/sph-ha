@@ -63,3 +63,19 @@ test('explicit school-profile selects a profile', async () => {
   assert.equal(card._schoolName, 'kfg');
   assert.ok(card._school);
 });
+
+test('SGF profile loads and uses server-resolved names and local overrides', async () => {
+  const Card = schoolCard(Base);
+  const card = new Card();
+  card.setConfig({ entity: timetable.entity_id, 'school-profile': 'sgf' });
+  card.hass = hass;
+  await card._schoolReady;
+
+  assert.equal(card._schoolName, 'sgf');
+  assert.equal(card._school.teacher('Kevin Bönicke', hass), 'Kevin Bönicke');
+  const localHass = {
+    states: { 'sensor.sgf_kollegium': { attributes: { lehrer: { 'Bön': 'Kevin Bönicke' } } } }
+  };
+  assert.equal(card._school.teacher('BÖN', localHass), 'Kevin Bönicke');
+  assert.equal(card._school.teacher('UNBEKANNT', localHass), 'UNBEKANNT');
+});

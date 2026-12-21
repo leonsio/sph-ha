@@ -152,6 +152,7 @@ Derzeit vorhanden:
 
 - [`kfg` – Kaiserin-Friedrich-Gymnasium Bad Homburg](docs/schools/kfg/README.md)
 - [`viko` – Viktoriaschule Darmstadt](docs/schools/viko/README.md)
+- [`sgf` – Stadtgymnasium Frankfurt](docs/schools/sgf/README.md)
 
 Benutzerdokumentation: [Schul-Profile](docs/SCHOOL_PROFILES.md)
 

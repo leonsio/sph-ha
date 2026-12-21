@@ -335,5 +335,61 @@ class VikoProfileTest(unittest.TestCase):
         self.assertEqual(result["eigener_grundplan"], payload["eigener_grundplan"])
 
 
+class SGFProfileTest(unittest.TestCase):
+    def setUp(self):
+        self.profile = REGISTRY.available_school_profiles()["sgf"]
+
+    def test_discovery_and_configuration(self):
+        self.assertIn(
+            {"value": "sgf", "label": "Stadtgymnasium Frankfurt"},
+            REGISTRY.school_profile_options(),
+        )
+        self.assertEqual(
+            dict(REGISTRY.school_profile_frontend_paths())["sgf"],
+            PROFILE_DIR / "sgf" / "frontend",
+        )
+        self.assertEqual(self.profile.state_entities, ("sensor.sgf_kollegium",))
+
+    def test_published_teacher_names_without_sensor(self):
+        self.assertEqual(len(self.profile.teacher_map(None)), 29)
+        self.assertEqual(self.profile.resolve_teacher("ADM"), "Lena Adelmann")
+        self.assertEqual(self.profile.resolve_teacher("bÖN"), "Kevin Bönicke")
+        self.assertEqual(self.profile.resolve_teacher("BRA"), "Dr. Christoph Bramann")
+        self.assertEqual(self.profile.resolve_teacher("TA"), "Bianca Taubenheim")
+        self.assertEqual(self.profile.resolve_teacher("UNBEKANNT"), "UNBEKANNT")
+        self.assertEqual(
+            self.profile.resolve_teachers("WNR, Wag, X"),
+            "Antje Wagner, Norman Wagner, X",
+        )
+
+    def test_optional_local_directory_overrides_case_insensitively(self):
+        hass = _Hass({
+            "sensor.sgf_kollegium": _State({
+                "lehrer": {" ADM ": "Anna Beispiel", "NEU": "Erik Muster", "BÖN": ""}
+            })
+        })
+        self.assertEqual(self.profile.resolve_teacher("adm", hass), "Anna Beispiel")
+        self.assertEqual(self.profile.resolve_teacher("NEU", hass), "Erik Muster")
+        self.assertEqual(self.profile.resolve_teacher("Bön", hass), "Kevin Bönicke")
+
+    def test_published_data_and_description(self):
+        lesson = {"teacher": "Rhm", "fach": "D"}
+        payload = {"eigener_plan": [[lesson]], "eigener_grundplan": [[lesson]]}
+        result = self.profile.transform_timetable_payload(payload)
+        self.assertEqual(result["school_profile"], "sgf")
+        self.assertEqual(result["eigener_plan"][0][0]["teacher"], "Ronja Röhm")
+        self.assertEqual(result["eigener_grundplan"], payload["eigener_grundplan"])
+        self.assertEqual(payload["eigener_plan"][0][0]["teacher"], "Rhm")
+        self.assertEqual(
+            self.profile.transform_calendar_item({"description": "Lehrer: Hup, Ibr"}),
+            {"description": "Lehrer: Astrid Huppertz, Alessandra Imbrogno"},
+        )
+        self.assertEqual(
+            self.profile.transform_substitution_payload({"vertreter": "Skp"})["vertreter"],
+            "Maxim Skupsch",
+        )
+        self.assertEqual(self.profile.resolve_subject("D"), "D")
+
+
 if __name__ == "__main__":
     unittest.main()
