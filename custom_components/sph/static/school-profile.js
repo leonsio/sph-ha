@@ -11,6 +11,26 @@ const norm = value => String(value ?? "").trim().toLowerCase()
   .replace(/ä/g,"a").replace(/ö/g,"o").replace(/ü/g,"u").replace(/ß/g,"ss")
   .replace(/[^a-z0-9]+/g,"");
 
+// Match complete names before codes. Never treat E as part of Biologie.
+const subjectPhrase = value => String(value ?? "").split(/[^\p{L}\p{N}]+/u)
+  .map(norm).filter(Boolean).join(" ");
+
+export function assignExamSubjects(events, attrs) {
+  const lessons = [...(attrs.eigener_plan || []), ...(attrs.eigener_grundplan || [])]
+    .flat().filter(Boolean);
+  return events.map(event => {
+    const title = " " + subjectPhrase(event.summary) + " ";
+    const matches = key => lessons.filter(item => {
+      const phrase = subjectPhrase(item[key]);
+      return phrase && title.includes(" " + phrase + " ");
+    });
+    const names = matches("fach").filter(item => norm(item.fach) !== norm(item.subject));
+    const targets = names.length ? names : [...matches("subject"), ...matches("fach")];
+    return { ...event, examSubjects: new Set(targets.flatMap(item =>
+      [item.subject, item.fach].map(norm).filter(Boolean))) };
+  });
+}
+
 const badges = value => (Array.isArray(value) ? value : String(value ?? "").split(/[,;/|]+/))
   .map(x => String(x).trim().replace(/[()]/g, "").toUpperCase()).filter(Boolean);
 
