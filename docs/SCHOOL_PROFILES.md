@@ -116,12 +116,12 @@ custom_components/sph/school_profiles/<profil>/frontend/lovelace.js
 Das Profil `kfg` enthält die Besonderheiten des Kaiserin-Friedrich-Gymnasiums Bad Homburg. Dazu gehören insbesondere:
 
 - KFG-spezifische Vertretungsbezeichnungen
-- Auflösung von Lehrerkürzeln über die KFG-eigene Kollegiums-Entity
+- Auflösung von Lehrerkürzeln über das automatisch geladene Kollegium
 - KFG-spezifische A/B-Wochen-Darstellung der Lovelace-Karten
 - Grid-Wochenüberschrift
 - Wechsel der Wochenansicht nach Ende der letzten Freitagsstunde
 
-`sensor.kfg_kollegium` gehört ausschließlich zum KFG-Profil und ist keine allgemeine Voraussetzung für SPH-HA.
+Das KFG-Profil lädt sein Lehrerverzeichnis automatisch von der Schulwebsite und speichert den letzten erfolgreichen Stand. Ein vorhandener `sensor.kfg_kollegium` kann als Rückfallquelle dienen, ist aber nicht erforderlich.
 
 Weitere Details: [KFG-Profil](schools/kfg/README.md)
 
