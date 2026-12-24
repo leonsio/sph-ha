@@ -136,9 +136,15 @@ SPH-HA bringt eigene Karten für folgende Ansichten mit:
 
 Die Karten werden automatisch registriert. Die vollständige Dokumentation einschließlich Screenshots und Konfigurationsbeispielen befindet sich unter [docs/lovelace](docs/lovelace/README.md).
 
-## 7,5"-ePaper-Display
+## E-Paper-Displays
 
-Die von SPH-HA bereitgestellten Informationen können alternativ zu Lovelace auch auf einem **7,5"-ePaper-Display** dargestellt werden. Im Ordner [`epaper`](epaper/README.md) befindet sich eine Beispielkonfiguration für ESPHome, die unter anderem Stundenplan, Hausaufgaben, anstehende Arbeiten und weitere Informationen auf einem 800 × 480 Pixel großen ePaper-Display anzeigt.
+Die ESPHome-Konfigurationen und Installationsanleitungen befinden sich im separaten Repository [sph-ha-epaper](https://github.com/leonsio/sph-ha-epaper/).
+
+| SPH TRMNL 7.5 DIY | Seeed Studio reTerminal E1003 |
+| --- | --- |
+| 7,5 Zoll · 800 × 480 Pixel · 3 Tasten | 10,3 Zoll · 1872 × 1404 Pixel · Touchscreen und 3 Tasten |
+| <img src="https://raw.githubusercontent.com/leonsio/sph-ha-epaper/main/docs/images/trmnl-75-diy-start.jpg" width="360" alt="7,5-Zoll-DIY-Display mit schwarzem Rahmen"> | <img src="https://raw.githubusercontent.com/leonsio/sph-ha-epaper/main/docs/images/e1003-wochenstundenplan.jpg" width="360" alt="10,3-Zoll-E1003 mit Wochenstundenplan"> |
+| | <img src="https://raw.githubusercontent.com/leonsio/sph-ha-epaper/main/docs/images/e1003-schuluebersicht.jpg" width="360" alt="10,3-Zoll-E1003 mit Schulübersicht"> |
 
 ## Schul-Profile
 
@@ -164,7 +170,7 @@ Bei vorübergehenden Abruffehlern bleiben zuletzt erfolgreich geladene Daten sow
 
 - [Entitäten, Sensoren und Services](docs/ENTITAETEN_UND_SERVICES.md)
 - [Lovelace-Karten](docs/lovelace/README.md)
-- [7,5"-ePaper-Beispiel](epaper/README.md)
+- [E-Paper-Displays (ESPHome)](https://github.com/leonsio/sph-ha-epaper/)
 - [Schul-Profile](docs/SCHOOL_PROFILES.md)
 - [Schul-Profile für Entwickler](docs/SCHOOL_PROFILES_DEVELOPMENT.md)
 - [Schulspezifische Profile](docs/schools/README.md)
