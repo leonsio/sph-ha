@@ -52,6 +52,22 @@ class SchoolCalendarFreeDaysTest(unittest.TestCase):
         self.assertEqual(days[-1], "2027-01-12")
         self.assertEqual(len(days), 21)
 
+    def test_csv_ferien_category_counts_as_free_days(self):
+        event = {
+            "start": "2026-12-23T00:00:00",
+            "end": "2027-01-12T23:59:00",
+            "all_day": True,
+            "art": "Ferien",
+        }
+
+        self.assertEqual(
+            free_day_dates([event], *WINDOW),
+            [
+                (date(2026, 12, 23) + timedelta(days=offset)).isoformat()
+                for offset in range(21)
+            ],
+        )
+        
     def test_ical_all_day_end_is_exclusive(self):
         events = [
             {

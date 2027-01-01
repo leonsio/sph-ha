@@ -55,8 +55,7 @@ def school_year_bounds(school_year_start: int) -> tuple[datetime, datetime]:
 
 
 # School-calendar categories whose entries mark days without lessons.
-FREE_DAY_EVENT_TYPES = frozenset({"ferien und freie tage"})
-
+FREE_DAY_EVENT_TYPES = frozenset({"ferien und freie tage", "ferien"})
 
 def _calendar_day(value) -> date | None:
     """Return the date of an SPH calendar start/end value."""
